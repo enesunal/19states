@@ -1,0 +1,46 @@
+The 19-State Rotation Theorem
+Exact Flip Distance to a Family of Associahedron Faces in Linear Time
+Enes Unal
+https://doi.org/10.5281/zenodo.25531790
+https://github.com/enesunal/19states
+
+Reproduction instructions for the accompanying source package
+
+Start in the directory that contains main.tex and anc/.
+
+1. To typeset the manuscript with TeX Live, run the following command
+   three times. The bibliography is included in main.tex.
+
+   pdflatex -halt-on-error main.tex
+
+2. To run the independent calculations with Python 3.10 or later,
+   using only the standard library, run
+
+   python3 anc/reproduce.py .
+
+   The final dot names the directory containing the four TeX data tables.
+   The program checks the join table, the heptagon, the nine closure
+   differences, the profiles, the descent invariant, the finite state
+   certificates, both size-12 witnesses and the twist examples.
+
+3. To verify the formal development, use Lean 4.37.1 as specified in
+   lean-toolchain. The files in anc/lean accompany software release 1.0.0.
+   No external solver or Python installation is needed for this step.
+
+   cd anc/lean
+   lake build
+   lake env lean Verify.lean
+   lake env leanchecker Rotation
+
+   Verify.lean checks examples and audits 30 declarations for dependencies
+   beyond propext, Classical.choice and Quot.sound. The last command
+   replays the library in the kernel. Section 8 maps the main results
+   to their declaration names. The polygon interpretation and the
+   word-RAM running time are mathematical arguments in the paper.
+
+The Lean and Python code is licensed under MIT (anc/lean/LICENSE).
+The manuscript and original figures are licensed under CC BY 4.0
+(anc/LICENSE.txt). The manuscript is version 1.0.0, dated 22 December 2026.
+
+OpenAI Codex assisted with mathematical exploration, Lean formalization,
+computational checks, and drafting and revision of the manuscript.

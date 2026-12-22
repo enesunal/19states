@@ -1,0 +1,6 @@
+name = "rotation"
+version = "1.0.0"
+defaultTargets = ["Rotation"]
+
+[[lean_lib]]
+name = "Rotation"

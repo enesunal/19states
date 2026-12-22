@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this formalization or its examples, please cite the accompanying preprint."
+type: software
+title: "The 19-State Rotation Theorem"
+authors:
+  - family-names: "Unal"
+    given-names: "Enes"
+repository-code: "https://github.com/enesunal/19states"
+url: "https://enesunal.github.io/19states/"
+version: "1.0.0"
+license: MIT
+preferred-citation:
+  type: report
+  title: "The 19-State Rotation Theorem: Exact Flip Distance to a Family of Associahedron Faces in Linear Time"
+  authors:
+    - family-names: "Unal"
+      given-names: "Enes"
+  year: 2026
+  version: "1.0.0"
+  notes: "Preprint, version 1.0.0 (22 December 2026)"
+  doi: "10.5281/zenodo.25531790"
+  url: "https://zenodo.org/records/25531790"
+  license: CC-BY-4.0

@@ -1,0 +1,5 @@
+.lake/
+*.olean
+/19-State-Rotation-Theorem.pdf
+/dist/
+__pycache__/

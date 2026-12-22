@@ -1,0 +1,1280 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,xcolor,graphicx}
+\usepackage[margin=27mm,top=25mm,bottom=26mm]{geometry}
+\definecolor{pine}{HTML}{075F60}
+\definecolor{brick}{HTML}{9F411F}
+\usepackage[colorlinks,linkcolor=pine,citecolor=pine,urlcolor=pine,
+  pdftitle={The 19-State Rotation Theorem: Exact Flip Distance to a Family of Associahedron Faces in Linear Time},
+  pdfauthor={Enes Unal},
+  pdfsubject={Linear-time distance to a face of the associahedron and exact state bounds},
+  pdfkeywords={flip distance, tree rotations, associahedron, weighted tree automata, Lean 4}]{hyperref}
+\newcommand{\preprintdoi}{10.5281/zenodo.25531790}
+\hypersetup{pdfinfo={DOI={\preprintdoi},PreprintVersion={1.0.0}}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newcommand{\C}{\mathsf C}
+\newcommand{\D}{\mathsf D}
+\newcommand{\id}{\mathcal I}
+\newcommand{\Q}{\mathcal Q}
+\newcommand{\pair}[2]{(#1\,#2)}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\lean}[1]{\texttt{\small\detokenize{#1}}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\rimmarks}{\partial}
+\newcommand{\hdr}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\setlength{\emergencystretch}{1.4em}
+\clubpenalty=10000 \widowpenalty=10000
+\raggedbottom
+\begin{document}
+\vspace*{7pt}
+\begin{center}
+{\LARGE\bfseries The 19-State Rotation Theorem\par}
+\vspace{6pt}
+{\large Exact Flip Distance to a Family of\\Associahedron Faces in Linear Time\par}
+\vspace{14pt}
+{\large Enes Unal\par}
+\vspace{4pt}
+{\small Preprint, version 1.0.0\quad\textperiodcentered\quad 22 December 2026%
+\quad\textperiodcentered\quad \href{https://doi.org/\preprintdoi}{\textsc{doi} \preprintdoi}%
+\quad\textperiodcentered\quad \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}}
+\end{center}
+
+\medskip
+\begin{abstract}
+Given a triangulation of a convex polygon and a set of prescribed
+diagonals, how many flips are needed to reach a triangulation containing
+them all? We give
+an exact linear-time algorithm when the diagonals span pairwise
+disjoint closed intervals in the vertex order induced by a fixed
+root side. The equivalent problem on ordered binary trees asks for
+the fewest rotations that group every maximal run of marked leaves.
+For two aligned trees with known subtree equalities, this grouping
+minimizes the cost of an equality refresh. A bottom-up evaluator
+sums integer charges and passes a state to each parent. Exactly 19
+states are necessary and sufficient when each state must determine
+the two boundary marks of its fragment. Contracted inputs of up to
+12 terminals force this minimum, and 11 do not. Without endpoint
+recovery the minimum is 17. Allowing unit-cost synchronized branch
+exchanges rules out every finite state set in the same additive
+model. We formalize the tree distance and state bounds in Lean~4.
+\end{abstract}
+
+\section{Introduction}
+A set of noncrossing diagonals specifies a face of the associahedron.
+We seek the shortest path from a given triangulation to \emph{any}
+triangulation on that face. For the disjoint intervals of
+Section~\ref{sec:polygon}, two triangulations can have the same number
+of obstructing diagonals and the same total number of crossings, yet
+lie at different distances from the face.
+
+In the tree form of this example the leaf word is $\C\C\C\D\C\C$,
+with $\C$ marked and $\D$ unmarked. The goal is to group the first three $\C$ leaves
+under one root and the final two under another. The first rotation
+in Figure~\ref{fig:example} preserves both crossing counts but lowers
+the remaining distance from five to four.
+
+\begin{theorem}[19-State Rotation Theorem]\label{thm:main}
+For a convex polygon with a fixed root side, the exact flip distance
+to the face prescribed by diagonals spanning pairwise disjoint closed
+intervals is computable in linear time. In the endpoint-labelled
+additive model of Section~\ref{sec:model}, the equivalent tree distance
+requires exactly 19 occurring states. The boundary classes
+$00,01,10,11$ have simultaneous minima $1,2,2,14$.
+Every smaller endpoint-labelled machine fails on some contracted
+input of at most 12 terminals. An 18-state machine with endpoint
+recovery succeeds on every contracted input of at most 11 terminals.
+\end{theorem}
+
+The algorithm assigns each tree a score that vanishes at precisely the
+optimal groupings. A rotation deep in a tree can affect charges all the way to the root. Thirteen functions on states capture their combined effect.
+They let us show that the score changes by at most one per rotation
+and admits a decreasing move whenever positive.
+
+Section~\ref{sec:lower} recovers the states from differences of distances.
+Section~\ref{sec:reduction} proves the separate 17-state minimum for
+distance alone. Section~\ref{sec:swap} studies branch exchanges.
+
+
+\clearpage
+\section{Rotations and optimal groupings}\label{sec:layout}
+A \emph{snapshot} is a leaf or an ordered pair of snapshots. Align two
+snapshots recursively. Two leaves give $\C$, a leaf facing a fork in
+either order gives $\D$, and two forks give a node joining the alignments
+of corresponding children. Call the resulting ordered tree a
+\emph{layout}. Writing $(xy)$ for a join, a rotation changes $((xy)z)$
+to $(x(yz))$ or conversely. Synchronized rotations act in the same
+direction at the same address in both trees.
+
+\begin{lemma}\label{lem:lift}
+Synchronized paths project to layout paths of the same length. Every
+layout path lifts from any realization of its starting layout, and every
+layout has a realization.
+\end{lemma}
+\begin{proof}
+A node of the alignment occurs precisely where both snapshots have a
+fork along the aligned path. Thus a root rotation uses two forks in each snapshot
+and preserves the alignments of the three components. Induction on the address handles deeper
+rotations, and induction on the path length gives the first two claims.
+For the last claim, realize $\C$ by two leaves and $\D$ by a leaf
+opposite a two-leaf tree. At a join, pair the corresponding realizations.
+\end{proof}
+
+A subtree is \emph{clean} if all its terminals are $\C$, equivalently
+if the two snapshots agree there. Contract maximal clean subtrees to
+$\C$, leaving $F(T)$ terminals in $\overline T$. The refresh visits
+each node and stops at clean roots, at unit cost per visit. This costs
+$2F(T)-1$ visits assuming the equality information is already available.
+
+Let $\mathcal O(T)$ be the reachable layouts of least price.
+The distance we compute is
+\[
+ d(T)=\min_{U\in\mathcal O(T)}\dist_{\rm rot}(T,U).
+\]
+Each internal gap in the terminal word is \emph{active} (mark 1) exactly
+when it separates consecutive $\C$ terminals. Both exterior gaps and all remaining internal gaps are passive (mark 0).
+Let $B(T)$ be one plus the number of passive internal gaps. Rotations
+preserve the word and hence $B$. Every $\D$ survives
+contraction, and each maximal clean run contributes at least one
+terminal. Consequently $F\ge B$, with equality precisely when every
+maximal clean run forms a subtree.
+
+\begin{figure}[!htbp]
+\centering\small
+\input{example.tex}
+\caption{Initial and optimal groupings. Thick edges belong to clean
+subtrees. Both layouts have $B=3$.
+Corollary~\ref{cor:exact} proves that no shorter path suffices.}
+\label{fig:example}
+\end{figure}
+
+
+\clearpage
+\subsection{A face of the associahedron}\label{sec:polygon}
+Fix the root side of a convex $(n+1)$-gon, $n\ge2$, and number its
+vertices $0,\ldots,n$ in order. They represent the gaps of the word.
+The subtree on terminals $i+1,\ldots,j$ corresponds to the segment
+$(i,j)$. The root and terminals give sides, and proper internal
+subtrees give diagonals. A split at $k$ gives the triangle $ikj$.
+The two bracketings of three consecutive subtrees use the two diagonals
+of their quadrilateral. This is the rotation--flip correspondence
+of Sleator, Tarjan and Thurston~\cite{STT}.
+
+For each maximal clean run on $i+1,\ldots,j$ prescribe $(i,j)$,
+omitting polygon sides. The target triangulations are exactly the
+ones containing these diagonals. They form a face of the associahedron.
+The \emph{closed} intervals $[i,j]$ of distinct prescriptions are
+disjoint. Conversely any family of diagonals with this property is
+obtained by marking the terminals of its intervals $\C$ and all other
+terminals $\D$. Thus an instance is specified relative to a root side.
+Nested intervals and intervals meeting at an endpoint are outside
+this description. A one-terminal tree needs no polygon.
+
+\hdr{Why counting crossings falls short}
+Call a diagonal a \emph{blocker} if it crosses at least one prescribed
+diagonal. Each blocker must be flipped, and a single flip removes at
+most one. Absence of blockers suffices, since a triangulation is a
+maximal noncrossing collection. In Figure~\ref{fig:polygon} all four
+diagonals are blockers and each possible first flip creates another.
+At least four flips remain after that move. This proves the lower
+bound of five in Figure~\ref{fig:example} directly.
+
+\begin{figure}[!htbp]
+\centering
+\begin{minipage}[c]{.44\linewidth}\centering
+\input{polygon.tex}
+\end{minipage}\hfill
+\begin{minipage}[c]{.54\linewidth}\centering\small
+\begin{tabular}{@{}ccc@{}}\toprule
+Removed & Inserted & Still crosses\\\midrule
+$(2,4)$ & $(3,5)$ & $(4,6)$\\
+$(2,5)$ & $(1,4)$ & $(0,3)$\\
+$(1,5)$ & $(2,6)$ & $(0,3)$\\
+$(1,6)$ & $(0,5)$ & $(4,6)$\\
+\bottomrule\end{tabular}
+\end{minipage}
+\caption{The first layout of Figure~\ref{fig:example}. Filled vertices
+are active. Solid diagonals give the current triangulation and dotted
+segments give the two prescriptions. The table lists every first flip.}
+\label{fig:polygon}
+\end{figure}
+
+There is a useful local test. A diagonal is a blocker precisely when
+at least one endpoint is active and each of its two open boundary arcs
+contains a passive vertex. Indeed an active endpoint lies strictly
+inside a unique clean run. The passive vertices bracketing that run
+are the first passive vertices encountered in the two directions.
+The stated condition puts the other endpoint strictly outside the
+run, exactly the crossing condition. For a proper subtree the outside
+arc already contains at least one of $0,n$. Hence we need only test
+for an active endpoint and a passive \emph{internal} gap.
+
+\subsection{Counting blockers and intersections}\label{sec:crossings}
+Write $A$ for the prescribed diagonals, $b$ for the number of blockers
+in the starting triangulation, and $I$ for the number of crossing
+pairs with one diagonal in the triangulation and one in $A$. For the
+disjoint closed intervals considered here,
+\begin{equation}\label{eq:crossings}
+             b \le d \le I \le 2b .
+\end{equation}
+\clearpage
+The first inequality counts necessary flips. The second follows from
+Disarlo and Parlier~\cite[Theorem~2.11 and Corollary~2.12 of the
+preprint]{DP}, who construct a path to the stratum of a multiarc.
+For the third, each crossing puts one endpoint of the blocker strictly
+inside a prescribed interval. Each endpoint can lie in at most one such
+interval. If no diagonal crosses
+two prescriptions then $b=d=I$. This includes every instance with a
+single prescribed diagonal.
+
+
+\hdr{What the two counts miss}
+Consider the triangulations in rows 0 and 1 of
+Figure~\ref{fig:example}.
+The prescriptions are $(0,3)$ and $(4,6)$. In the first triangulation,
+$(1,5)$ and $(2,5)$ cross both prescriptions. The other two diagonals
+cross one each. The first flip replaces $(1,6)$ by $(0,5)$, exchanging
+one single crossing for another.
+\begin{center}
+\begin{tabular}{@{}lccc@{}}\toprule
+Triangulation & Blockers $b$ & Intersections $I$ & Distance $d$\\\midrule
+Initial & 4 & 6 & 5\\
+After the first flip & 4 & 6 & 4\\\bottomrule
+\end{tabular}
+\end{center}
+The remaining four flips attain the blocker bound. Figure~\ref{fig:polygon}
+shows why it cannot be attained initially. Even the pair $(b,I)$
+therefore loses information needed for exact distance.
+
+There is also a choice of flip that strictly reduces $I$ but makes no
+progress in $d$. Starting again from Figure~\ref{fig:polygon}, flip
+$(2,4)$ to $(3,5)$ instead. Four blockers remain. These four flips remove them.
+\[
+ (2,5)\to(1,3),\quad (1,5)\to(3,6),\quad
+ (1,6)\to(0,3),\quad (3,5)\to(4,6).
+\]
+Instead of the first of these moves, flip $(1,5)$ to $(2,6)$.
+This chooses a diagonal with the maximum number of intersections
+and reduces $I$ from six to five. Yet all four diagonals
+are still blockers. This choice is allowed by the intersection-reducing
+rule of~\cite[Lemma~2.10 and Theorem~2.11 of the preprint]{DP}.
+The rule guarantees arrival at the face but can take extra flips.
+
+\subsection{Related work}
+Hurtado, Noy and Urrutia~\cite[pp.~335--336, Lemma~3.1]{HNU}
+study insertion of prescribed edges by flips. Their exact count for a
+particular shortest chain specializes in a convex polygon to inserting
+an ear diagonal. Disarlo and Parlier~\cite[Proposition~3.9 of the
+preprint]{DP} also study a projection onto a multiarc stratum. The
+distance to the projected triangulation is at most twice the distance
+to the stratum. We compute the latter distance exactly for the
+interval family in Section~\ref{sec:polygon}.
+
+Dorfer~\cite{Dorfer} proves NP-completeness for a prescribed destination
+triangulation. Here we specify only the required diagonals.
+Bousquet et al.~\cite{Bousquet} study families of destinations specified
+by degree bounds or conditions on the dual tree.
+
+Distinguishing states by contexts and moving weights between transitions
+are established methods for weighted tree automata~\cite{Maletti,Minimize,HMQ}.
+Our input must be contracted and its marks must agree with its word.
+A substitution can change a sibling's marking or create a forbidden
+clean join. We use only substitutions that preserve the domain.
+Section~\ref{sec:reduction} treats the possibility that different
+boundary classes share states when their admissible contexts differ.
+
+\clearpage
+
+\section{The endpoint-labelled evaluator}\label{sec:model}
+The marks $\rimmarks x=(a,b)$ border the interval of $x$ in the full
+layout. The root has marks $00$. At a join $(xy)$ marked $(a,b)$ the
+children inherit $(a,e)$ and $(e,b)$, where the seam $e$ is active
+exactly when $x$ ends and $y$ begins with $\C$.
+
+\hdr{Machine model}
+For a state set $A$, a deterministic additive machine has maps
+\[
+ \alpha:\{\C,\D\}\times\{0,1\}^2\longrightarrow A\times\mathbb Z,\qquad
+ \tau:A^2\longrightarrow A\times\mathbb Z,\qquad
+ \phi:A\longrightarrow\mathbb Z.
+\]
+At a terminal use $\alpha$. If the child runs return $(s,u)$ and
+$(t,v)$ and $\tau(s,t)=(r,w)$, return $(r,u+v+w)$. At the root add
+$\phi(r)$ to the accumulated charge. In particular, $\tau$ cannot
+inspect $u,v$ or the gap marks. Accuracy means that on every contracted
+layout the answer equals $d(T)$. We count the states occurring on
+fragments of these inputs. In the \emph{endpoint-labelled} model there
+must also be a function $\rho:A\to\{0,1\}^2$ with $\rho(s)=\rimmarks x$
+whenever the fragment $x$ emits $s$.
+
+\subsection{What a state records}\label{sec:levels}
+The bit $p$ indicates a passive internal gap. At a join it equals
+$p_x\lor p_y\lor(e=0)$. At marks $00$ it can be forgotten, since the
+next seam must be passive and will set the bit anyway. A fragment
+with an active end and $p=0$ is clean.
+
+\begin{center}
+\begin{tabular}{@{}cccl@{}}\toprule
+Marks & $p$ & State & Interpretation\\\midrule
+$00$ & -- & 0 & both ends passive\\
+$01$ & $0,1$ & $1,2$ & only the right end active\\
+$10$ & $0,1$ & $3,4$ & only the left end active\\
+$11$ & $0$ & 5 & clean interior\\
+$11$ & $1$ & $6,\ldots,18$ & two endpoint levels and a flag\\
+\bottomrule\end{tabular}
+\end{center}
+The last row encodes levels $(u,v)\in\{0,1,2\}^2$ and at most one
+flag. A left flag requires $u=2$ and $v>0$. A right flag requires
+$v=2$ and $u>0$. Write $[uv]$ for an unflagged record. This gives
+nine ordinary records and four flagged ones.
+\begin{center}\small
+\begin{tabular}{@{}c*{13}{c}@{}}\toprule
+State & 6&7&8&9&10&11&12&13&14&15&16&17&18\\\midrule
+Levels &00&10&20&01&02&11&21&12&22&21&22&12&22\\
+Flag &--&--&--&--&--&--&--&--&--&L&L&R&R\\
+\bottomrule\end{tabular}
+\end{center}
+Extending a clean run costs an extra turn at level 0. Closing an end
+with one clean terminal saves a turn at level 2. Level 1 does neither.
+A flag indicates that extending its end preserves the opposite level.
+Section~\ref{sec:lower} recovers these data from actual distances.
+
+\subsection{Deriving the transition table}\label{sec:rules}
+In $\Q=\{0,\ldots,18\}$ the idle states $\id=\{0,1,3,5\}$ label either
+terminal at marks $00,01,10,11$, respectively. Terminal charges and
+the final adjustment vanish. For children in states $i,j$, define the
+state $q$ and score $S$ by
+\begin{equation}\label{eq:run}
+ q((xy))=J(i,j),\qquad S((xy))=S(x)+S(y)+f(i,j).
+\end{equation}
+Here $J$ gives the output state and $f$ is a nonnegative integer charge.
+We evaluate using inherited marks, also on uncontracted layouts since a
+rotation can create a clean join. Section~\ref{sec:distance} proves the
+resulting score exact.
+\clearpage
+\hdr{Inferring a join charge from small examples}
+Close a fragment $x$ carrying a record by putting
+$K[x]=(\C(x(\C\D)))$. This gives $x$ marks $11$. Write
+$\lambda(x)=d(K[x])$.
+Compare two separate closures with a single closure of their join.
+Take $x=X_7,X_9,X_{17}$ in turn and $y=X_9,X_7,X_{15}$ from
+Table~\ref{tab:reps}. The right level $v$ of $x$ and the left
+level $w$ of $y$ each run from 0 to 2. Breadth-first search on
+trees of at most eleven leaves gives
+\[
+ \big(\lambda(x)+\lambda(y)-\lambda((xy))\big)_{v,w=0}^2
+     = \begin{pmatrix}0&0&0\\0&0&1\\0&1&1\end{pmatrix}.
+\]
+These data suggest a threshold at $v+w=3$. Indeed, once
+$\lambda(x)=S(x)+3$ is established in~\eqref{eq:observations}, each
+matrix entry is $3-f(i,j)$ by~\eqref{eq:run}. A saving of one thus
+predicts a charge of two. The rule below extends this observation to
+all pairs of records. Section~\ref{sec:distance} certifies it without
+relying on these measurements.
+
+Begin with one unit for each child that is a blocker. Set
+$\beta(i)=1$ for $i=2,4$ or $i\ge6$ and zero otherwise.
+The following rules adjust the charge and generate Table~\ref{tab:join}.
+
+\hdr{No child has a record}
+Charge $\beta(i)+\beta(j)$. Use the inherited outer marks and the
+parent bit to select the state. The only case requiring a new record
+has two active outer marks and a passive seam. Its levels are
+\[
+ [\,1-\beta(i),\,1-\beta(j)\,],
+\]
+with no flag. Thus $(\C\D)$ at $10$ and $(\D\C)$ at $01$ give
+states 4 and 2 at zero cost. Joining them at their passive seam
+produces state 6 and charges two.
+
+\hdr{Two records}
+Suppose the children have levels $(u,v)$ and $(w,z)$. The two blockers
+cost two. If $v+w\ge3$, use $[00]$ and charge just those two.
+Otherwise keep $[uz]$ and charge three. In both cases clear the flags.
+
+\hdr{One record}
+Suppose the right child has record $t$ with levels $(u,v)$. The
+seam is active, so the other child is in state 1, 2 or 5. The
+following rules give the full charge including the blocker count.
+Here $\mathbf{1}_P$ is the indicator of $P$.
+\begin{center}
+\begin{tabular}{@{}cllc@{}}\toprule
+$i$ & Condition & Output & Charge\\\midrule
+1 & any & state 2 & $1-\mathbf{1}_{u=2}$\\
+2 & any & state 2 & $2$\\
+5 & $u=0$ & $(2,v)$, left flag iff $v>0$ & $2$\\
+5 & left flag & $t$ & $1$\\
+5 & $u>0$, no left flag & $[u0]$ & $1$\\
+\bottomrule\end{tabular}
+\end{center}
+For a record on the left, reflect both children, reverse their
+order, and reflect the output. Reflection exchanges marks, levels
+and flag directions. The charge stays the same.
+
+For example, prepending $\C$ to $[01]$ at marks $11$ produces
+the left-flagged $(2,1)$. Prepending $\C$ again preserves this record.
+The unflagged $[21]$ would give $[20]$. This difference between
+states 15 and 12 will force the cutoff.
+
+\newpage
+\hdr{The six-terminal example}
+Reading the initial tree in Figure~\ref{fig:example} from its deepest
+join to its root gives the following trace.
+\begin{center}\small
+\begin{tabular}{@{}lccccc@{}}\toprule
+Children & $(3,0)$ & $(4,1)$ & $(5,9)$ & $(15,3)$ & $(1,4)$\\
+Output & 4 & 9 & 15 & 4 & 0\\
+Blockers charged & 0 & 1 & 1 & 1 & 1\\
+Join charge & 0 & 1 & 2 & 1 & 1\\\bottomrule
+\end{tabular}
+\end{center}
+The extra unit occurs exactly at the clean extension of $[01]$.
+The four blocking diagonals contribute four units altogether.
+
+\subsection{Zero score and contraction}
+
+\begin{lemma}\label{lem:idle}
+The state determines the two marks. A clean fragment has idle state
+and zero score. An idle state with at least one active mark forces
+cleanliness. Every occurring pair of child states has matching inner
+marks and differs from $(3,1)$.
+\end{lemma}
+\begin{proof}
+For induction, one may use arbitrary outer marks subject to an active
+mark requiring a clean adjacent terminal. A clean join has an active
+seam. For each of the four outer mark pairs, the corresponding idle
+children across that seam give the prescribed idle state and zero
+charge. Conversely, whenever a join produces an idle state with an
+active outer mark, the table requires an active seam and idle children.
+Both are then clean by induction. A pair $(3,1)$ would have two clean
+children and a passive seam, which is impossible. Every remaining
+matching entry inherits the two outer marks. These observations prove
+the assertions simultaneously, starting with terminals.
+\end{proof}
+
+\begin{lemma}\label{lem:zero}
+Contraction preserves the score and state. At the root,
+$S(T)=0$ if and only if $F(T)=B(T)$.
+\end{lemma}
+\begin{proof}
+Lemma~\ref{lem:idle} permits each clean subtree to be replaced by a
+single $\C$ without changing its state, score or endpoints. For the
+second assertion use induction with root marks $00$. At a passive
+seam both children have state 0, the join charge vanishes, and $F$
+and $B$ both add. At an active seam $B$ saves one terminal, so
+$F=B$ requires a clean parent. The only zero-charge entry across
+such a seam with outer marks $00$ is $(1,3)$. Its children are clean.
+All charges are nonnegative, so the converse follows as well.
+\end{proof}
+
+\section{Certifying the distance}\label{sec:distance}
+It suffices to certify a unit bound on score changes and a decreasing
+move at every positive score. A local check at the root alone would
+miss charges at ancestors of the rotating node.
+
+\subsection{Passing the outside cost to a child}\label{sec:profiles}
+Call a pair \emph{legal} if its inner marks match and it differs from
+$(3,1)$. Set $\kappa(i)=\min(i,6)$. All kinds except 6 are singletons.
+Table~\ref{tab:join} gives
+\[
+ \kappa(J(i,j))=\kappa(J(\kappa(i),\kappa(j))).
+\]
+At kind 6 the \emph{applicable profiles} are exactly the thirteen
+functions $h_t$ defined below. At each singleton kind only the zero
+profile applies. All these functions $h:\Q\to\mathbb N$ vanish on
+$0,\ldots,5$. For an applicable profile define
+\[
+ W_h(x)=S(x)+h(q(x)),\qquad
+ L_h(i,j)=f(i,j)+h(J(i,j)).
+\]
+\newpage
+For a parent with applicable profile $h$, transfer a profile $g$ and
+constant $m$ to the left child as follows. If $i<6$, take $g=0$ and
+$m=L_h(i,j)$. Otherwise put
+\begin{equation}\label{eq:transfer}
+ m=\min_{6\le k\le18} L_h(k,j),\qquad
+ g(k)=L_h(k,j)-m\quad (6\le k\le18).
+\end{equation}
+Then
+\begin{equation}\label{eq:lift}
+ W_h((xy))=W_g(x)+S(y)+m.
+\end{equation}
+For the right child, vary the second argument instead. In either
+direction the transfer depends on the selected child's kind, the
+sibling's state and the parent profile. It is unchanged by a rotation
+in that child which preserves its kind.
+
+
+\hdr{The same records describe the outside}
+Let $\mathcal T=\{6,\ldots,18\}$. Compare two records $s,t$ in the
+same left-to-right order. Say an end matches when the two levels at
+that end sum to at least three. Define
+\[
+ D(s,t)=
+ \mathbf 1_{\text{at least one end matches}}+
+ \mathbf 1_{\text{both match and the same end is flagged in both}}.
+\]
+If neither record carries a flag, only the first term can contribute.
+Put $M(t)=\max_{s\in\mathcal T}D(s,t)$ and define the profile
+\[
+ h_t(s)=M(t)-D(s,t)\quad(s\in\mathcal T),\qquad h_t(s)=0\quad(s<6).
+\]
+Here $M$ is zero at $[00]$, two for a flagged record, and one
+otherwise. The maximum is attained by matching the nonzero levels,
+using a doubly positive record with the appropriate flag when needed.
+
+\begin{lemma}[Transfer by reflection]\label{lem:reflect}
+The thirteen $h_t$ are distinct, include the zero profile, and are
+closed under both transfers. Write $i^*$ for reflection. When passing
+$h_t$ to a left child with state in $\mathcal T$, the new profile is
+$h_{J(t',j^*)}$, where $t'=t$ if the right outer mark is active and
+$t'=4$ otherwise. For a right child in $\mathcal T$ it is
+$h_{J(i^*,t'')}$, with $t''=t$ if the left outer mark is active and
+$t''=2$ otherwise.
+\end{lemma}
+\begin{proof}
+The record $[00]$ gives the zero vector. For distinctness, the four
+single-end records $[10],[20],[01],[02]$ distinguish the levels by
+their discounts from $h_t([00])$. At levels admitting a flag, the
+records $(2,2)$ flagged left and right detect the second term of $D$.
+For closure, the finite identity to check for a left child is
+\[
+ L_{h_t}(s,j)-h_{J(t',j^*)}(s)
+   = L_{h_t}(6,j)-h_{J(t',j^*)}(6),\qquad s\in\mathcal T.
+\]
+Substitution of the rules in Section~\ref{sec:rules} verifies it for
+each $j=3,\ldots,18$ and every applicable $t$. For $j=3,4$ the parent
+has a singleton kind and only the zero profile applies. For example,
+$j=3$ gives $J(4,1)=[01]$ and the left side is zero since
+$f(s,3)=1-\mathbf 1_{v=2}=h_{[01]}(s)$. The remaining tests use
+the same identity. The new profile has minimum zero, so the constant
+is exactly the minimum in~\eqref{eq:transfer}. Reflection gives the
+right-child identity. The evaluator itself carries no profile.
+\end{proof}
+\subsection{Unit changes}
+For subtrees in states $i,j,k$ put
+\[
+ \Delta_h(i,j,k)=f(i,j)+L_h(J(i,j),k)
+                  -f(j,k)-L_h(i,J(j,k)).
+\]
+This is the weight before a forward rotation minus the weight after
+it, since the three internal scores cancel.
+
+\begin{lemma}\label{lem:unit}
+A rotation preserves kind. For every profile applicable to that kind
+as defined in Section~\ref{sec:profiles}, the weight changes by at most one
+in absolute value.
+\end{lemma}
+\begin{proof}
+For a root turn, enumerate triples with $(i,j)$ and $(j,k)$ legal.
+The finite checks are
+\begin{align*}
+ \kappa(J(J(i,j),k))&=\kappa(J(i,J(j,k))),\\
+ |\Delta_h(i,j,k)|&\le1
+\end{align*}
+for all applicable $h$. For a deeper turn, induct on its address.
+The child kind is unchanged and so is the parent kind. The transfer
+in~\eqref{eq:lift} is therefore identical on both sides. Adding the
+same constant preserves the bound. The same argument lifts a decrease
+of exactly one.
+\end{proof}
+
+\subsection{Existence of descent}
+The top of a fragment is $\bullet$ for a terminal and the pair of child
+states otherwise. We form sets $R(i,h)$ of tops that may remain after
+looking for a decreasing turn. Insert $\bullet$ for each idle state at
+profile zero. Start all other sets empty. Repeat the following operation
+in simultaneous rounds until no entry is added.
+
+For each legal pair $(i,j)$ and applicable $h$ at $s=J(i,j)$, let
+$g,t$ be the profiles transferred to the children. For each
+$p\in R(i,g)$ and $q\in R(j,t)$, perform the following tests.
+\begin{enumerate}
+\item If $p=(a,b)$ and $\Delta_h(a,b,j)=1$, the forward turn decreases weight.
+\item If $q=(b,c)$ and $\Delta_h(i,b,c)=-1$, the reverse turn decreases weight.
+\item If neither test succeeds, include $(i,j)$ in $R(s,h)$. In this
+case check that $s\in\id$ implies $i,j\in\id$ and $f(i,j)=0$.
+\end{enumerate}
+There are finitely many possible entries. The idle check succeeds
+throughout, and the closed sets contain 147 entries in total.
+
+\begin{lemma}\label{lem:descent}
+Whenever $S(T)>0$, a rotation lowers the score by one.
+\end{lemma}
+\begin{proof}
+For every fragment in state $i$ with applicable profile $h$, either
+a turn decreases $W_h$ by one or its top belongs to $R(i,h)$ and
+$i\in\id$ implies its internal score is zero. This holds at a terminal.
+At a join, apply the induction hypothesis to both children with their
+transferred profiles. A decreasing turn in either child lifts by
+Lemma~\ref{lem:unit}. Otherwise the tops belong to the required sets.
+The first two tests give a decreasing turn at this join, or the third
+records its top. In the idle case both child scores and the join
+charge then vanish. At the root the only state is 0 and the profile
+is zero, so positive score forces a decreasing turn.
+\end{proof}
+
+\begin{corollary}\label{cor:exact}
+Every layout satisfies $d(T)=S(T)=S(\overline T)$. Its minimum refresh
+price is $2B(T)-1$.
+\end{corollary}
+\begin{proof}
+By Lemma~\ref{lem:descent}, exactly $S(T)$ decreasing turns reach
+score zero. Lemma~\ref{lem:zero} identifies this with attaining the
+invariant lower bound on price. By Lemma~\ref{lem:unit}, any path to
+score zero takes at least $S(T)$ turns. Lemma~\ref{lem:lift} transfers
+the conclusion to snapshots.
+\end{proof}
+
+\hdr{Cost of evaluation}
+On a tree with $n$ terminals, mark gaps in order and evaluate the
+$n-1$ joins in postorder. Charges are between zero and three, so the
+total fits in $O(\log(n+1))$ bits. For the polygon input, root the
+triangle adjacency tree at the fixed side and attach a leaf for
+each other boundary side. Mark the prescribed intervals in one pass
+since they are disjoint. Given cyclic vertex indices and triangle
+adjacencies, the whole computation takes $O(n)$ time on a word RAM.
+For raw snapshots one must also build the alignment. Once the
+contracted layout is supplied, the bound uses its terminal count.
+Shortest paths may pass through uncontracted layouts.
+
+\section{Structural minimality}\label{sec:lower}
+A context $K$ is a layout with one hole. Write $K[x]$ for substitution.
+To handle signed charges we use differences of answers.
+
+\begin{lemma}[Context test]\label{lem:context}
+Suppose a collection of contexts allows contracted substitutions
+of both $x$ and $y$, inducing the same fixed marks at the hole.
+Suppose also that all siblings on the path to the root receive
+identical markings in the two substitutions. If the two fragments
+emit one machine state, the difference of answers on $K[x]$ and
+$K[y]$ is independent of $K$.
+\end{lemma}
+\begin{proof}
+Every sibling run is identical in the two substitutions. Every
+ancestor receives identical child states and contributes the same
+charge. The root corrections cancel as well. What remains is the
+difference of the two internal accumulated charges.
+\end{proof}
+
+\hdr{Representatives}
+Table~\ref{tab:reps} exhibits a contracted fragment $X_i$ of each
+type $i$. Its marks are inherited from a containing input. The
+definitions are recursive. Juxtaposition in the table means one join.
+\begin{table}[htbp]
+\centering
+\caption{Representatives. The size $m_i$ counts terminals. For example
+$X_6=((\C\D)(\D\C))$. Each occurrence of $\C$ or $\D$ inherits the
+marks of its indicated state.}
+\label{tab:reps}
+\medskip
+\input{witnesses.tex}
+\end{table}
+An active mark at the left end requires the first terminal to be
+$\C$, and similarly on the right. The words below always respect
+those requirements. Each representative can be closed, appending
+$(\C\D)$ when the right mark is active and then prepending
+$(\D\C)$ when the left mark is active. These operations keep the
+layout contracted. Thus all the states occur.
+
+\subsection{Reading a record from exact distances}
+Context words act from left to right. Use
+\[
+ L(x)=(\C x),\qquad R(x)=(x\C),\qquad
+ P(x)=(x(\C\D)),\qquad Q(x)=((\D\C)x).
+\]
+Write $d_w(x)$ for the distance after applying word $w$. At a
+record both ends of $x$ are clean terminals and $x$ is nonclean.
+Every context used below is therefore legal for a record. Let
+$s=S(x)$ at marks $11$. The rules give the following five answers.
+\begin{equation}\label{eq:observations}
+\begin{aligned}
+ d_{PL}(x)&=s+3,\\
+ d_{LR}(x)&=s+2-\mathbf 1_{u=2},&
+ d_{RL}(x)&=s+2-\mathbf 1_{v=2},\\
+ d_{LPL}(x)&=s+4+\mathbf 1_{u=0},&
+ d_{RPL}(x)&=s+4+\mathbf 1_{v=0}.
+\end{aligned}
+\end{equation}
+For instance, $PL$ first joins state 4 at charge two and then state
+1 at charge one. In $LPL$ the first extension by state 5 contributes
+one more, or two more when $u=0$. Subtracting the $PL$ answer
+eliminates $s$ and recovers both levels.
+
+It remains to read the flag. At levels $(2,1)$, $LRPL$ costs $s+5$
+with a left flag and $s+6$ without. Indeed the first extension
+retains level 1 on the right precisely in the flagged case.
+At $(1,2)$ use $RLPL$ for the right flag.
+At $(2,2)$ use the shorter tests
+\[
+ d_{LRL}(x)=s+3-\mathbf 1_{\text{left flag}},\qquad
+ d_{RLR}(x)=s+3-\mathbf 1_{\text{right flag}}.
+\]
+Again subtract the baseline. Lemma~\ref{lem:context} separates all
+thirteen records. The five-terminal contexts are used only at
+$(2,1)$ or $(1,2)$, whose representatives have at most seven
+terminals. All other contexts add at most four to at most eight.
+
+\hdr{The clean terminal at two active ends}
+State 5 requires care because substituting a single $\C$ into $LR$
+would make a clean join. Instead compare the siblings $(\C X_i)$ and
+$(X_i\C)$ at marks $11$. If $X_5$ and $X_i$ emitted one state, the
+competitor would have the same state and the same sum in the two
+orders. After applying the common closure in the table, the actual
+distances differ. The differences shown are first order minus second.
+\begin{center}
+\begin{tabular}{@{}lcr@{}}\toprule
+$i$ & Closure & Difference\\\midrule
+$6,7,8,12,14,15,16$ & $LR$ & $-1$\\
+$9,10,13,17,18$ & $RL$ & $1$\\
+$11$ & $LRL$ & $-1$\\
+\bottomrule\end{tabular}
+\end{center}
+For example, the two orders with state 14 cost the same at the
+join but give states 8 and 10. Their left levels are 2 and 0, so
+$LR$ detects the difference. These tests add at most four terminals.
+
+\hdr{The mixed classes}
+For $X_1,X_2$ the closure $P$ gives answer pair $(1,2)$. Appending
+$X_{15}$ and then applying $R$ gives $(4,6)$. In each closure the right
+seam of the hole is active, and the left outer mark is passive
+regardless of the first terminal. Thus the sibling condition in
+Lemma~\ref{lem:context} holds even though the first terminals differ.
+Reflecting gives the same test for $X_3,X_4$ using $Q$ or prepending
+$X_{17}$ and then applying $L$.
+
+These arguments force $1+2+2+14$ distinct states when all inputs
+through size 12 are answered correctly, since different boundary
+classes are already separated by the decoder.
+
+\subsection{Why eleven terminals cannot suffice}\label{sec:eleven}
+After every join of the 19-state evaluator redirect output 12 to 15,
+keeping the charge unchanged. Subsequent joins see the redirected
+state. Both names have levels $(2,1)$ and differ only in their flag.
+All marks remain correct at every size since the redirection preserves
+both marks and every compatible transition inherits its outer marks.
+
+To compare the two runs, record $(i,j,e,m)$, where $i$ and $j$ are the
+original and redirected states, $e$ is the redirected sum minus the
+original sum, and $m$ is a lower bound on the number of terminals.
+Let $\pi$ be the redirection. For contracted fragments through size 11
+the following 24 entries suffice. Include $(i,\pi(i),0,m_i)$ for
+every $i\in\Q$, using Table~\ref{tab:reps}, and add
+\[
+ (8,15,0,8),\quad(18,9,-1,9),\quad(2,2,-1,11),\quad
+ (4,4,-1,11),\quad(7,11,0,11).
+\]
+
+Here is the full induction check. The four terminal entries are
+present. For every two entries $(i,j,e,m)$ and $(k,l,g,n)$ with
+$m+n\le11$, require $(i,k)$ to be legal and exclude joins of two
+idle children at an active seam. The same restrictions hold for
+$(j,l)$. Look up
+\[
+ \big(J(i,k),\,\pi(J(j,l)),\,e+g+f(j,l)-f(i,k)\big).
+\]
+In each case this triple occurs in the list with size bound at most
+$m+n$. This finite check establishes the induction, without assuming
+that the representative sizes are minimal. At the root $i=0$ forces
+$e=0$. Thus the 18-state machine passes every input through size 11.
+
+For example, $LRPL(X_{12})$ and $LRQR(X_{12})$ each have 12
+terminals. Both distances are 13. Redirecting state 12 to 15 loses
+the extra unit in each case and gives 12.
+
+\begin{proof}[Conclusion of the proof of Theorem~\ref{thm:main}]
+Corollary~\ref{cor:exact} and Section~\ref{sec:polygon} give the linear-time
+algorithm for the prescribed face.
+The tests force the stated number of states in each boundary class.
+Lemma~\ref{lem:lift} realizes every failing layout by a pair of
+snapshots. The redirected machine proves sharpness.
+\end{proof}
+
+\section{Computing the distance without recovering the marks}
+\label{sec:reduction}
+We now change one requirement. A terminal still sees both marks,
+and a join still sees only the two child states. We no longer require
+a decoder $\rho$.
+
+\begin{theorem}[Computational minimum]\label{thm:17}
+In the additive model without endpoint recovery, the minimum number
+of occurring states for accuracy on contracted inputs is 17.
+\end{theorem}
+
+\subsection{Sharing two pairs of names}
+Identify 0 with 5 and 1 with 3, keeping all other states distinct.
+At a terminal the class is determined by whether the marks agree.
+The same name can therefore represent a clean terminal surrounded
+by two active gaps or one surrounded by two passive gaps.
+
+There are $3^2+16^2=265$ ordered pairs with matching inner marks.
+Lemma~\ref{lem:idle} excludes $(3,1)$. A contracted layout also
+excludes
+\[
+ (1,3),\quad(1,5),\quad(5,3),\quad(5,5),
+\]
+since each joins two clean children at an active gap. On the remaining
+260 pairs, passing to classes is injective on ordered pairs, as can
+be checked directly in Table~\ref{tab:join}. Copy the charge and use
+the class of the original output. Fill unused entries arbitrarily.
+Induction gives the class of each original state and the same
+accumulated charge on every contracted input. This proves sufficiency.
+A decoder for this evaluator would have to give both $00$ and $11$
+for the class of 0 and 5.
+
+\subsection{A bound on charge offsets}
+We give a short proof for unrestricted input size first.
+The context test does not by itself rule out sharing across different
+boundary classes. Instead we track what happens when two computations
+with equal competitor states are extended repeatedly.
+
+Fix an accurate competitor using finitely many states and write
+$G(s,t)$ for its join charge. For a marked fragment record the triple
+$(i,s,u)$ of reference state, competitor state and \emph{offset},
+where $u$ is its accumulated competitor charge minus its reference
+score, before any root correction. On joining pieces $(i,s,u)$ and
+$(j,t,v)$ the offset becomes
+\begin{equation}\label{eq:offset}
+ u+v+G(s,t)-f(i,j).
+\end{equation}
+
+Use contracted pieces whose first symbol is $\C$ exactly when the
+left mark is active, and whose last symbol is $\C$ whenever the right
+mark is active. A clean piece must have an idle state other than 0.
+With matching inner marks and at least one nonclean child, joining
+such pieces again satisfies these conditions. In fact a passive seam
+has a right child beginning in $\D$, while an active seam has two
+adjacent $\C$ endpoints.
+
+\begin{lemma}[Bounded offsets]\label{lem:bounded}
+The offsets of these pieces are uniformly bounded for the fixed
+competitor.
+\end{lemma}
+\begin{proof}
+If the right mark is active, append $(\C\D)$ as a right child.
+If the left mark is active, then prepend $(\D\C)$ as a left child.
+These operations realize the prescribed marks and keep the result
+contracted. For fixed $i,s$ and last symbol, each evaluator adds a
+fixed amount outside the fragment, including any final adjustment.
+Their answers agree on the closed input. The difference of the
+outside amounts therefore determines $u$. There are only finitely
+many such triples of indices.
+\end{proof}
+
+If two pieces share a competitor state, extending them on the same
+side by pieces with equal competitor states preserves that collision.
+The two $G$ terms in~\eqref{eq:offset} cancel on subtraction. In
+particular, a repeatable extension cannot change the difference of
+offsets by a fixed nonzero amount on every repetition. Otherwise
+Lemma~\ref{lem:bounded} fails.
+
+\subsection{Seventeen forced states}
+\begin{proof}[Proof of necessity in Theorem~\ref{thm:17}]
+Use the seventeen pieces $X_2,\ldots,X_{18}$ from
+Table~\ref{tab:reps}. The context arguments of Section~\ref{sec:lower}
+already separate 3 from 4 and the fourteen states 5 through 18
+from one another. We exclude sharing across the remaining classes.
+
+\hdr{One active end versus two}
+Suppose $X_2$ collides with $X_i$ for $i\ge5$. Append the same
+state-6 piece to each. The first reference state stays 2, and
+the second is now at least 6. On every further append the two
+reference charges are 2 and 3, with the same ranges preserved.
+The difference of offsets therefore grows by one at every step.
+For 3 or 4 against $i\ge5$, prepend state 6 instead. After one
+step the two states are 4 and a record, with the same subsequent
+charges. Both cases contradict Lemma~\ref{lem:bounded}.
+
+\hdr{Opposite active ends}
+Let $X=X_2$ and let $Y$ be $X_3$ or $X_4$. Suppose their competitor
+states coincide. Then $A=(XY)$ and $B=(YX)$ give the same ordered
+pair of competitor states at the join. Their competitor charges
+agree, since the two child charges add in either order. Crucially,
+their reference join charges also agree, so their offsets are equal.
+\begin{center}
+\begin{tabular}{@{}cccc@{}}\toprule
+$Y$ & $q(A)$ & $q(B)$ & $f(q(X),q(Y))=f(q(Y),q(X))$\\\midrule
+$X_3$ & 0 & 7 & 1\\
+$X_4$ & 0 & 6 & 2\\\bottomrule
+\end{tabular}
+\end{center}
+Now append $A$ to the first piece and $B$ to the second, repeating
+as often as desired. The reference states stay unchanged. The
+reference join charges are zero on the first side and three on the
+second. The competitor states continue to agree, so the offset
+difference increases by three each time. Every passive seam used
+here has a right child starting in $\D$, and every join has a
+nonclean child. Lemma~\ref{lem:bounded} gives the contradiction.
+\end{proof}
+
+\subsection{A finite obstruction without a decoder}\label{sec:finite}
+The preceding proof uses arbitrarily long repetitions. There is
+also a finite proof with small inputs.
+
+\begin{theorem}\label{thm:finite}
+Every distance-only machine with at most 16 occurring states gives
+a wrong answer on some contracted input with at most 14 terminals.
+Some such machine answers every contracted input through size 11
+correctly.
+\end{theorem}
+\begin{proof}
+For the second assertion, perform the redirection of
+Section~\ref{sec:eleven} on the corresponding names in the 17-state
+evaluator. The 24-entry check there ensures the redirected children
+still form an allowed pair. The packed version also gives 12 on the
+two examples in Section~\ref{sec:eleven}.
+
+For the first assertion, suppose a machine with at most 16 names
+passes all tests through size 14. Start with a hypothetical collision
+of two representatives. Extend them by the same marked siblings to
+produce further pairs with equal competitor names. Each pair needs
+one name. Two pairs may be unable to use the same name for either of
+two reasons. A small context may distinguish two of their fragments,
+or their offset differences may disagree. A previous exclusion may
+also apply directly to the new fragments.
+
+Appendix~\ref{app:finite} certifies a list of 17 mutually incompatible
+observations for each required cross-class collision. In the two
+opposite-end cases, four bracketings of the two pieces give four
+different offset differences, and thirteen other representatives
+supply the remaining names. For the one-end against two-end cases,
+Table~\ref{tab:packing} gives the common extensions. The tests
+within a class already fit in 12 terminals. Thus $X_2,\ldots,X_{18}$
+must have different names, a contradiction.
+\end{proof}
+
+
+\clearpage
+\section{Allowing a synchronized branch exchange}\label{sec:swap}
+At any common fork allow a second move, exchanging the two children
+in both snapshots at a cost of one. Sleator, Tarjan and Thurston
+call this move a \emph{twist} and study rotations and twists between
+prescribed expressions~\cite[Section~4]{Twists}. Here we keep the
+refresh price and minimize it over the enlarged set of reachable
+layouts. Write $\dist_{\mathrm{tw}}$ for the fewest moves to this new
+minimum. Terminal annotations still describe the initial layout.
+Projection and lifting in Lemma~\ref{lem:lift} extend immediately,
+since twisting a common fork exchanges its two alignments.
+
+\begin{theorem}[Twist obstruction]\label{thm:twist}
+No finite additive machine of Section~\ref{sec:model} computes
+$\dist_{\mathrm{tw}}$, even without endpoint recovery. For any $b\ge1$,
+a fixed family of $2(b+1)$ contracted inputs of at most $b+2$
+terminals exposes an error in every machine with at most $b$ states.
+\end{theorem}
+\begin{proof}
+Let $R_0=\C$ and $R_{i+1}=(\D R_i)$. Use $Z_0=\D$ and $Z_i=R_i$
+for $i\ge1$. Test each $Z_i$ alone and in the same context $(\C\,\cdot)$.
+We claim
+\[
+  \dist_{\mathrm{tw}}(Z_i)=0,\qquad
+  \dist_{\mathrm{tw}}((\C Z_i))=
+    \begin{cases} 0 & i=0,\\ i+1 & i\ge1. \end{cases}
+\]
+Every disagreement remains a separate terminal, and at least one
+clean piece survives if any $\C$ occurs. All $Z_i$ and $(\C Z_0)$ already attain this bound.
+
+For $i\ge1$ the word of $(\C Z_i)$ is $\C\D^i\C$. Rotations alone
+leave the starting layout optimal. With twists we can save one
+terminal by making the two clean leaves siblings. Twist the root
+and then apply $((\D Y)\C)\to(\D(Y\C))$ successively $i$ times.
+Figure~\ref{fig:twist} illustrates the case $i=2$.
+
+\begin{figure}[!ht]
+\centering\small
+\input{twist.tex}
+\caption{A shortest route. Filled nodes contain exactly one clean
+terminal. Their counts are $2,2,1,0$, while the prices are $7,7,7,5$.}
+\label{fig:twist}
+\end{figure}
+
+Count internal nodes whose subtrees contain exactly one $\C$. Initially
+there are $i$ such nodes. At the new minimum there are none, since
+both clean leaves must lie in one clean piece. At a rotation only one
+internal subtree changes its leaf set. Twists preserve all these sets. Thus
+at least $i$ rotations are necessary. At least one twist is also
+necessary since a rotation preserves the word. This proves the claim.
+
+In both tests the marks of $Z_i$ are $00$ because it starts with
+$\D$. If two probes have the same state, their zero standalone answers
+force equal accumulated charges, even with an arbitrary final
+adjustment. Joining the same left terminal would now give equal answers.
+The displayed values are distinct for $0\le i\le b$, forcing $b+1$
+states. The largest test has $b+2$ terminals.
+\end{proof}
+
+For $b=19$ this gives 40 tests on at most 21 terminals. The obstruction
+uses only one fixed context. It concerns the chosen move costs and the
+additive interface, leaving open algorithms that inspect other summaries.
+
+\clearpage
+\section{Scope and reproducibility}\label{sec:formal}
+The state bounds apply to the specified additive interface. Algorithms
+that inspect partial sums or use different annotations fall outside
+it. The structural cutoff is 12. The least distance-only cutoff lies in $\{12,13,14\}$. The tests force a state count but cannot
+certify arbitrary machines on larger inputs.
+
+The Lean~4.37.1 proofs in \href{https://github.com/enesunal/19states}{software release \code{1.0.0}} use only the
+standard library. The declarations below are in namespace \code{Rotation}.
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}\toprule
+Statement & Lean declaration\\\midrule
+Layout and snapshot distance & \lean{exact_distance}, \lean{exact_minimum}\\
+Invariance under contraction & \lean{contract_eq}\\
+Endpoint rules and reflection & \lean{Coordinates.transitions}, \lean{Coordinates.symmetry}\\
+Profiles and their transfer & \lean{Coordinates.profiles}, \lean{Coordinates.transfer_rule}\\
+Context measurements & \lean{Coordinates.readings}\\
+Structural minimum & \lean{exactly_nineteen}\\
+Sharp structural cutoff & \lean{Finite.structural_threshold}\\
+Machines passing through 11 & \lean{Truncated.passes_eleven}\\
+Computational minimum & \lean{Free.exactly_seventeen}\\
+Failure of endpoint recovery & \lean{Free.no_decoder}\\
+Finite computational obstruction & \lean{Finite.smaller_fails}\\
+Twist distances & \lean{Swap.probe_exact}, \lean{Swap.test_exact}\\
+Transfer to snapshots & \lean{Swap.distance_iff}\\
+Twist obstruction & \lean{Swap.finite_obstruction}, \lean{Swap.no_finite_bank}\\
+\bottomrule\end{tabular}
+\end{center}
+
+Run \code{lake build}, \code{lake env lean Verify.lean} and
+\code{lake env leanchecker Rotation} in the proof directory. The kernel
+checks the finite data. The script audits axiom dependencies and
+checks both 12-terminal examples. The polygon interpretation and
+running time are proved on paper. The separate \code{reproduce.py}
+regenerates the table and checks the examples and certificates.
+
+{\small\hdr{Disclosure}
+OpenAI Codex assisted with the mathematical arguments, the Lean
+formalization and preparation of this manuscript. The kernel checks
+apply to the formal declarations. The mathematical exposition is a
+separate presentation of the results.\par}
+
+{\small\begin{thebibliography}{9}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+\bibitem{Bousquet}
+N. Bousquet, L. De Meyer, T. Gerlach, L. Kleist, S. Meyer, T. Pierron
+and L. Scherzer.
+\href{https://jga2026.sciencesconf.org/data/pages/booklet.pdf\#page=64}{Flipping quickly towards nice triangulations}.
+Abstract in \emph{28\textsuperscript{es} Journ\'ees Graphes et Algorithmes},
+2026, p.~64.
+\bibitem{DP}
+V. Disarlo and H. Parlier.
+\href{https://doi.org/10.1090/tran/7356}{The geometry of flip graphs and mapping class groups}.
+\emph{Trans. Amer. Math. Soc.} \textbf{372} (2019), 3809--3844.
+\href{https://arxiv.org/abs/1411.4285}{arXiv:1411.4285}.
+\bibitem{Dorfer}
+J. Dorfer.
+\href{https://arxiv.org/abs/2602.22874}{Flip distance between triangulations of convex polygons is NP-complete}.
+Preprint, arXiv:2602.22874 (2026).
+\bibitem{HMQ}
+T. Hanneforth, A. Maletti and D. Quernheim.
+\href{https://lmcs.episciences.org/4210}{Pushing for weighted tree automata}.
+\emph{Log. Methods Comput. Sci.} \textbf{14}(1), article 5 (2018).
+\bibitem{HNU}
+F. Hurtado, M. Noy and J. Urrutia.
+\href{https://doi.org/10.1007/PL00009464}{Flipping edges in triangulations}.
+\emph{Discrete Comput. Geom.} \textbf{22} (1999), 333--346.
+\bibitem{Maletti}
+A. Maletti.
+\href{https://doi.org/10.1007/978-3-540-78773-0_10}{Myhill--Nerode theorem for recognizable tree series revisited}.
+In \emph{LATIN 2008}, LNCS 4957, Springer, 2008, 106--120.
+\bibitem{Minimize}
+A. Maletti.
+\href{https://doi.org/10.1016/j.ic.2009.01.004}{Minimizing deterministic weighted tree automata}.
+\emph{Inform. and Comput.} \textbf{207}(11) (2009), 1284--1299.
+\bibitem{STT}
+D. D. Sleator, R. E. Tarjan and W. P. Thurston.
+\href{https://doi.org/10.1090/S0894-0347-1988-0928904-4}{Rotation distance, triangulations, and hyperbolic geometry}.
+\emph{J. Amer. Math. Soc.} \textbf{1} (1988), 647--681.
+\bibitem{Twists}
+D. D. Sleator, R. E. Tarjan and W. P. Thurston.
+\href{https://doi.org/10.1137/0405034}{Short encodings of evolving structures}.
+\emph{SIAM J. Discrete Math.} \textbf{5} (1992), 428--450.
+\end{thebibliography}}
+\clearpage
+\appendix
+\section{Finite certificate and regeneration}\label{app:cert}
+Table~\ref{tab:join} specifies the evaluator completely. All
+calculations in Sections~\ref{sec:distance}--\ref{sec:lower} can
+be reproduced from the table and the following enumeration rules.
+
+\begin{table}[ht]
+\centering
+\caption{Join table. Each entry has two characters, the output state
+and the charge. Letters A through I stand for states 10 through 18.
+Rows are left children, columns are right children. The first block
+has seam 0 and the second seam 1. The dash marks $(3,1)$, which
+cannot occur. For the full compatible table its entry is \code{B0}
+from the passive-seam rule.}
+\label{tab:join}
+\medskip
+\input{joins.tex}
+\end{table}
+
+To reproduce the profile calculation, start with the zero vector in
+a queue. For each dequeued vector enumerate the 264 legal pairs,
+skipping any inapplicable parent profile. Insert both transfers
+from~\eqref{eq:transfer} if new. This produces precisely the thirteen
+vectors of Lemma~\ref{lem:reflect}. There are 2,640 applicable
+pair--profile combinations. The 3,753 triples with both consecutive
+pairs legal give 37,725 applicable instances of the unit bound.
+Starting with four terminal entries, the successive numbers of new
+entries in the simultaneous descent rounds are $7,24,14,44,54,0$.
+The resulting 147 entries need only satisfy the closure and idle
+conditions. The kernel checks those conditions directly.
+
+The distinction between table sizes matters here. There are 265
+mark-compatible pairs and 264 legal pairs. The unit and descent
+checks must include the four legal joins of two clean children,
+because a rotation can produce them. The
+17-state construction and the size-11 product check use the smaller
+set of 260 contracted pairs.
+
+\section{Checking the finite obstruction}\label{app:finite}
+This appendix proves the assertion used in Theorem~\ref{thm:finite}.
+The data are independent of the competitor. Assume throughout that
+the competitor is correct through size 14 and uses at most 16 names.
+We test only complete, contracted inputs with outside marks $00$.
+
+\subsection{Which comparisons are sound?}
+A key $(i,n)$ stands for a contracted fragment of reference state
+$i$ and size at most $n$ with the marks of $i$. At an active end
+the adjacent terminal must be $\C$. If a fragment is clean, its
+state must be idle. Every such fragment occurs on some contracted
+input by the closure construction of Section~\ref{sec:lower}.
+Write $b_i=(i,m_i)$.
+
+A step prepends $X_j$ or appends $X_j$. Use only an active seam
+and exclude pairs with both child states idle. The reference name
+updates by $J$, the size bound increases by $m_j$, and the step
+records the join charge $f$. The new key again describes a contracted
+fragment with the stated marks. A route is a sequence of steps. A
+\emph{closure} ends in state 0 with size bound at most 14. The empty
+route is permitted. Write $F_p(a)$ for the sum of the recorded join
+charges along route $p$ from key $a$.
+
+\hdr{Two closures}
+Suppose two fragments under keys $a,b$ share a competitor name and
+their offsets are $u,v$. Along the same route $p$ the names continue
+to agree. By~\eqref{eq:offset}, the new offset difference is
+\begin{equation}\label{eq:extend}
+ (u-v)-F_p(a)+F_p(b).
+\end{equation}
+The sibling charges cancel because we used the same marked siblings.
+When $p$ closes both keys, the competitor applies the same root
+correction to both, and the displayed difference must vanish.
+Thus two common closures giving distinct values of $F_p(a)-F_p(b)$
+prove that the two keys cannot share a name. To check the instances
+below it suffices to enumerate routes adding at most six terminals,
+discarding a route as soon as a step is inadmissible.
+
+\hdr{One closure}
+Two fragments with the same reference state and competitor name
+have the same offset if a common closure fits. Use no step for 0,
+append $X_4$ for 1, append $X_3$ for 2, prepend $X_2$ for 3, and
+prepend $X_1$ for 4. For 5 prepend $X_2$ and append $X_3$. For
+each record prepend $X_1$ and append $X_3$. In every application
+below the given size bounds leave room for these steps.
+
+\subsection{How to read a certificate row}
+A row $(i,n,j)$ excludes sharing between keys $a=(i,n)$ and $b=b_j$.
+Assume such a collision and write $d$ for its unknown offset difference.
+Form 17 observations from the row.
+\begin{enumerate}
+\item Each word $p$ in the extensions column gives a pair of fragments
+with one competitor name. Apply $p$ to both keys, appending the
+indicated representatives if $i=2$ and prepending them otherwise.
+The resulting keys are $a_p,b_p$ and their offset difference is
+$d+e_p$, where $e_p=F_p(b)-F_p(a)$.
+\item Each single symbol $k$ in the last column gives one observation
+consisting of $X_k$ alone. For comparison write $b_p=b_k$ for
+its sole key.
+\end{enumerate}
+
+For each pair of observations check at least one of the following.
+\begin{enumerate}
+\item The two-closure test separates their $b$ keys.
+\item One observation is a pair and the other is single. An earlier row
+excludes the pair's $a$ key against the single key. Both state numbers
+must agree with that row's corresponding numbers and both size bounds
+must be no larger.
+\item Both observations are pairs. Their $a$ keys have the same
+reference state, and so do their $b$ keys. The corresponding common
+closures fit, and $e_p\ne e_q$. Sharing a name would force equality
+of the two $a$ offsets and of the two $b$ offsets by the one-closure
+test. Subtracting would give $d+e_p=d+e_q$.
+\end{enumerate}
+Thus all 17 names are distinct, which proves the exclusion. Reading
+the table from top to bottom makes this an induction with no circular
+uses of exclusions.
+
+\hdr{Example}
+Take the last row of the first block, $(2,2,14)$. The extensions are
+the empty word and the single steps 5, 7 and 9. They give
+\[
+\begin{array}{c|cccc}
+p&\varepsilon&5&7&9\\\hline
+a_p&(2,2)&(2,3)&(2,5)&(2,5)\\
+b_p&(14,8)&(10,9)&(6,11)&(12,11)\\
+e_p&0&0&0&1
+\end{array}
+\]
+There are thirteen single observations, one for each state from 5
+through 18 except 14. The second pair cannot use the single name of
+$X_{10}$ even though both $b$ states are 10. The earlier row
+$(2,7,10)$ excludes $(2,3)$ against $b_{10}$. Other comparisons
+are made in the same way or with the closure tests. The 42 rows
+exclude all collisions between $X_2,X_3,X_4$ and the fourteen
+representatives at marks $11$.
+
+\subsection{Four bracketings for opposite ends}
+Let $X=X_2$ and $Y=X_3$ or $X_4$. Use only the four bracketings
+below and their images under exchange of $X$ and $Y$. Outer marks
+are $00$ in the displayed order and $11$ after exchange. Each $XY$
+seam is active and each $YX$ seam is passive, so the pieces keep their
+marks. If $X$ and $Y$ share a competitor state, the internal transitions
+agree in each pair. Equal multiplicities also give equal sums of piece
+charges. For these four pairs the reference states are 0 in the
+displayed order and $j$ after exchange, where $j=7$ for $Y=X_3$ and
+$j=6$ for $Y=X_4$.
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Bracketing & $(XY)$ & $(X(Y(XY)))$ & $(X((YX)Y))$ & $((XY)(XY))$\\
+Offset difference & $0$ & $1$ & $-1$ & $3$\\\bottomrule
+\end{tabular}
+\end{center}
+These four pairs have keys $(0,8),(j,8)$ and different offset
+differences. Hence they require four names. The two-closure test
+separates their second keys from each of the thirteen representatives
+at marks $11$ other than $X_j$, which also require distinct names.
+This completes the count of 17.
+
+\subsection{Finding the lists}
+The following search is sufficient to find certificates of this form.
+For a proposed row, take the fourteen single representatives at marks
+$11$. Add vertices for admissible common extensions by representatives
+at marks $11$ that increase size by at most six in total. Include the
+empty extension. Two extensions yielding the same two keys and the same
+$e_p$ need only one vertex. Draw an edge for each comparison justified
+by one of the three tests above. A clique of size 17 certifies the row.
+
+Begin with $i=2,4$ and try sizes $n$ in decreasing order, keeping any
+successful exclusions for later comparisons. Then use $i=3$ and $n=1$.
+Choosing different cliques can give different lists. Verification uses
+only the indicated vertices and the $\binom{17}{2}=136$ edge checks per
+list. It does not depend on the ordering of a search or on a claim that
+a larger clique cannot exist.
+
+\begin{table}[p]
+\centering
+\caption{Exclusions in proof order. The first three columns use
+decimal numbers. In the final two columns A through I denote
+$10,\ldots,18$. Spaces separate words, and a dot is the empty word.
+For example, F5 in the first row appends $X_{15}$ and then $X_5$
+to each member of the assumed collision. Each symbol in the
+singles column is a separate observation.}
+\label{tab:packing}
+\medskip
+\input{packing.tex}
+\end{table}
+\end{document}

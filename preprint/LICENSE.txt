@@ -1,0 +1,14 @@
+The 19-State Rotation Theorem
+Copyright (c) 2026 Enes Unal
+
+The manuscript, its TeX sources, the interactive article's prose and the
+original illustrations are licensed under Creative Commons Attribution
+4.0 International (CC BY 4.0).
+
+https://creativecommons.org/licenses/by/4.0/
+
+When reusing this material, credit Enes Unal, link to the license and
+indicate any changes. The project is at https://github.com/enesunal/19states.
+
+The Lean development, JavaScript, Python scripts and other software are
+covered by the separate MIT license.

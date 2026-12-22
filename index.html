@@ -1,0 +1,1329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Why do 19 states suffice to count tree rotations, and when can 17 do the job? Try both evaluators, then step through a shortest path on 24 leaves.">
+<meta name="author" content="Enes Unal">
+<title>The 19-State Rotation Theorem</title>
+<link rel="canonical" href="https://enesunal.github.io/19states/">
+<meta name="citation_title" content="The 19-State Rotation Theorem: Exact Flip Distance to a Family of Associahedron Faces in Linear Time">
+<meta name="citation_author" content="Enes Unal">
+<meta name="citation_doi" content="10.5281/zenodo.25531790">
+<meta name="citation_pdf_url" content="https://zenodo.org/records/25531790/files/19-State-Rotation-Theorem.pdf">
+<meta property="og:type" content="article">
+<meta property="og:title" content="The 19-State Rotation Theorem">
+<meta property="og:description" content="Group matching leaves in the fewest turns. Explore two exact evaluators and follow a 30-rotation shortest path.">
+<meta property="og:url" content="https://enesunal.github.io/19states/">
+<meta property="og:image" content="https://enesunal.github.io/19states/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The 24-leaf tree from the walkthrough, labelled with all 19 states.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--ink:#191c21;--muted:#59626e;--blue:#234bbb;--faint:#f0f4fc;--paper:#fff;--line:#e1e4e8;--green:#087759;--red:#b4452c;--font:Arial,Helvetica,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.5 var(--font)}
+button,input,a,summary{touch-action:manipulation}
+button,a{color:inherit;font:inherit;cursor:pointer}
+button{border:0;padding:0;background:transparent}
+button:hover,a:hover,summary:hover{color:var(--blue)}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid #6485fa;outline-offset:3px}
+a{text-underline-offset:4px}
+svg{vertical-align:middle}
+[hidden]{display:none!important}
+.wrap{width:min(1180px,92%);margin:auto}
+header,footer,nav,.row,.toolbar,.legend,.pills,.item,.resources{display:flex;align-items:center}
+header,footer,.row,.toolbar{justify-content:space-between}
+header,footer{max-width:1000px;margin-inline:auto}
+header{padding:32px 0 0;gap:16px;flex-wrap:wrap}
+nav,.resources{gap:18px;font-size:14px;font-weight:500}
+nav a,.resources a{text-decoration:none}
+.resources{padding-left:0}
+.resources svg{width:14px;margin-left:5px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-weight:600;text-wrap:balance}
+h1{font-size:clamp(26px,2.7vw,36px);line-height:1.12;letter-spacing:-.035em}
+.intro p{font-size:17px;line-height:1.5;color:#343a43}
+.intro strong{color:var(--ink);font-weight:600}
+.panel{border-block:1px solid var(--line);background:white;overflow:hidden}
+.icon{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:2px}
+.icon:hover:not(:disabled){background:var(--faint)}
+.icon svg,.btn svg,#expand svg{width:18px;height:18px}
+#expand{min-width:30px;min-height:30px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:var(--muted)}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 272px}
+.scene{min-width:0;display:flex;flex-direction:column;position:relative}
+.legend{gap:14px;padding:6px 12px 0;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.item{gap:6px}
+.dot{width:10px;height:10px;display:inline-block;border-radius:50%;background:var(--green)}
+.dot.red{background:var(--red);border-radius:2px}
+.dot.gap{background:var(--blue);transform:rotate(45deg);border-radius:2px;width:8px;height:8px}
+#fit{margin-left:auto;color:var(--blue);font-weight:600}
+#viewport{overflow:auto;min-width:0;margin:auto 0;overscroll-behavior-x:contain;scrollbar-width:thin}
+#graph{display:block;width:100%;min-width:810px;max-height:max(395px,56vh);overflow:visible}
+#viewport.fit #graph{min-width:0}
+#graph.overview .mark{display:none}
+#graph .node,#graph .mark{cursor:pointer;outline:none}
+.node .face,.mark .gem{transition:stroke .16s,fill .16s}
+.node:hover .face,.node:focus-visible .face,.mark:hover .gem,.mark:focus-visible .gem{stroke:var(--blue);stroke-width:2.5}
+.node text,.mark text{font-family:var(--font);user-select:none;pointer-events:none}
+
+#metrics{background:#f8f9fa;border-left:1px solid var(--line);padding:0 15px;display:grid;grid-template-rows:80px repeat(3,46px);align-content:center;min-height:300px}
+.formula{display:grid;align-content:center;text-align:center;gap:9px;color:#2145b8;font:600 17px var(--font)}
+.formula small{color:var(--muted);font:13px/1.35 var(--font)}
+.formula strong{display:flex;align-items:center;justify-content:center;gap:8px}
+.chip{display:flex;align-items:center;gap:5px;font:600 14px var(--font);color:var(--ink)}
+.statline{border-top:1px solid #dce2ec;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;color:var(--muted)}
+.statline b{font:600 18px var(--font);color:var(--ink)}
+.console{padding:0 10px}
+#actions{display:flex;align-items:center;gap:6px;height:72px}
+#actions .icon{flex:none;margin-bottom:23px;color:var(--blue)}
+#actions .icon:hover:not(:disabled){background:#dce6ff}
+#actions #restart{background:none;color:var(--muted)}
+.timeline{flex:1;min-width:0;margin:0 12px}
+#progress{position:relative;cursor:pointer;touch-action:pan-y;height:35px}
+#track{position:absolute;inset:17px 0 auto;height:2px;background:linear-gradient(to right,var(--blue) var(--at),#bfcadc var(--at))}
+#track i,#thumb{position:absolute;transform:translate(-50%,-50%);width:1px;height:7px;top:1px;background:#99a9c0}
+#track .major{height:22px;width:2px;background:#516889}
+#thumb{left:var(--at);top:18px;background:var(--blue);border-radius:50%;width:14px;height:14px;box-shadow:0 0 0 3px white}
+#thumb::before{content:"";position:absolute;inset:-50%;border-radius:50%;cursor:grab}
+#thumb:active::before{cursor:grabbing}
+#chapters{position:relative;height:23px}
+#chapters button{position:absolute;transform:translateX(-50%);color:#52657e;font-size:12px;padding:2px 0;font-weight:600}
+#chapters button:first-child{transform:none}
+#chapters button:last-child{transform:translateX(-100%)}
+#chapters button:is(:hover,[aria-current=step]){color:var(--blue)}
+#expand{margin-left:auto}
+#fit:not([hidden])+#expand{margin-left:0}
+.story{border-top:1px solid var(--line);display:flex;align-items:center;gap:14px;height:66px}
+.story h2{font:600 16px/1.3 var(--font);white-space:nowrap;letter-spacing:-.2px}
+.story p{font-size:14px;line-height:1.45;color:#45546a}
+.story p{padding-left:14px;border-left:1px solid var(--line)}
+.btn{padding:9px 14px;font-size:14px;font-weight:600;border-radius:2px;display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--blue);color:white}
+.btn:hover{background:#1537b0;color:white}
+.rack{overflow-x:auto;border-block:1px solid var(--line);scrollbar-width:thin;overscroll-behavior-x:contain}
+.pills{justify-content:safe center;gap:3px;padding:5px 8px;width:max-content;min-width:100%}
+.pills button{width:36px;aspect-ratio:1;border-radius:2px;background:transparent;font:500 13px var(--font);color:#42516b}
+.pills button.unseen{color:#87909d}
+.pills button:hover{background:#dfe7fc;color:#1439ac}
+.pills button[aria-pressed=true]{background:var(--blue);color:white}
+.panel.big{position:fixed;inset:10px;z-index:3;overflow:auto;background:white;box-shadow:0 0 0 30px #18243cdc;display:flex;flex-direction:column}
+.big .board{flex:1 0 auto}
+.big #graph{max-height:max(340px,calc(100dvh - 390px))}
+.big .rack,.big .console,.big .toolbar{flex:none}
+body:has(.big){overflow:hidden}
+article{max-width:1000px;margin:28px auto}
+.intro{max-width:1000px;margin:auto;padding:14px 0 0}
+.intro p{max-width:735px}
+
+.explain{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center;padding:28px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(21px,2vw,26px);line-height:1.2;letter-spacing:-.025em}
+article h2{margin:0 0 10px}
+article p{color:#353d46;line-height:1.58;margin:8px 0;font-size:15px}
+article strong{color:var(--ink)}
+.sketch{margin:0;padding:0 8px;text-align:center}
+.sketch svg{display:block;width:100%;max-width:340px;margin:auto}
+.sketch figcaption{display:grid;align-content:center;height:55px;font-size:14px;color:var(--muted);line-height:1.4}
+.sketch button{color:var(--blue);font-size:14px;padding:8px 12px;font-weight:550;background:var(--faint)}
+.sketch button:hover{background:#e0e9fa}
+.draft{display:grid;align-items:center;grid-template-columns:64px repeat(3,1fr);gap:8px;max-width:340px;margin:6px auto;color:var(--muted);font-size:13px;text-align:left}
+.draft b{background:#d4efe6;color:var(--green);text-align:center;padding:8px 0;font:500 17px var(--font)}
+.draft .changed{color:#a4432d;background:#ffe5dc}
+.marks b{background:none;color:var(--blue);transform:translateX(calc(50% + 4px));padding:4px 0}
+.bridge{padding-top:28px;border-top:1px solid var(--line)}
+.bridge p{max-width:780px}
+#notes{margin-bottom:24px}
+details{border-top:1px solid #ced4db;padding:13px 0}
+summary{cursor:pointer;list-style:none;font-size:16px;font-weight:550;display:flex;align-items:center;justify-content:space-between;gap:18px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';font:24px var(--font);color:var(--blue)}
+details[open] summary:after{content:'−'}
+details p{max-width:810px}
+table{border-collapse:collapse;font-size:14px;margin:16px 0;min-width:min(100%,480px);font-variant-numeric:tabular-nums}
+th,td{text-align:left;border-bottom:1px solid var(--line);padding:8px 14px 8px 0}
+code,pre{font:13px/1.6 var(--font);overflow-wrap:anywhere}
+pre{white-space:pre-wrap;color:#2f477e;background:#edf1ff;padding:14px;border-radius:2px}
+footer{padding:16px 0;border-top:1px solid var(--line);margin-top:18px;color:var(--muted);gap:16px;font-size:13px;flex-wrap:wrap}
+@media(max-width:1160px){
+.board{grid-template-columns:minmax(0,1fr) 246px}
+#metrics{padding:0 12px}
+#graph{min-width:710px}
+.story{gap:12px;height:82px}.story p{padding-left:12px}
+}
+@media(max-width:959px){
+.board{grid-template-columns:minmax(0,1fr) 214px}
+#metrics{grid-template-rows:82px repeat(3,48px);min-height:250px}
+.formula{font-size:15px}.formula small,.statline{font-size:12px}.statline b{font-size:15px}
+#expand span{display:none}
+.explain{gap:4%}
+.pills button{width:32px}
+.console{padding:0 12px}
+}
+@media(max-width:760px){
+.board{display:block}
+#metrics{min-height:0;height:124px;grid-template-columns:repeat(3,1fr);grid-template-rows:52px 64px;border:0;border-top:1px solid var(--line);padding:4px 8px;align-content:start}
+.formula{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:13px}
+.formula small{max-width:44%;font-size:11px;text-align:right}
+.chip{font-size:12px}
+.statline{display:grid;grid-template-rows:34px 22px;text-align:center;justify-content:center;gap:0;padding:4px 3px;font-size:11px;line-height:1.2}
+.story{display:grid;grid-template-rows:auto 1fr;gap:5px;height:102px;padding:9px 0}
+.story h2{white-space:normal;font-size:14px}.story p{grid-column:1/-1;align-self:start;border:0;padding:0;font-size:13px}
+.explain{grid-template-columns:1fr;gap:10px;padding:22px 0}
+article{padding:0 6px;margin:20px auto}summary{font-size:16px}
+}
+@media(max-width:680px){
+.wrap{width:94%}header{padding:20px 5px 0;gap:12px}nav,.resources{gap:14px;font-size:13px}.resources{border:0;padding:0}.intro{padding:12px 5px 0}.intro p{font-size:14px}
+#expand{padding:0 3px}.legend{padding:11px 12px 3px;gap:11px;font-size:11px}
+#graph{min-width:740px}
+
+.legend{gap:10px;padding:10px 8px 4px;font-size:11px}.item{gap:4px}
+.pills{padding:7px;gap:4px}
+.sketch figcaption{height:66px;font-size:14px}
+}
+@media(max-width:650px){
+ .timeline{margin:0 13px}
+ #actions{gap:2px}
+ #chapters button{font-size:10px}
+}
+@media(max-width:460px){
+ #actions{height:94px}
+ #actions .icon{margin-bottom:42px;width:30px}
+ #chapters{height:42px}
+ #chapters button:nth-child(even){top:19px}
+}
+.nameGrid,.terms{display:grid;gap:6px;margin:15px 0}
+.nameGrid{grid-template-columns:repeat(3,1fr);scroll-margin-top:28px}
+.terms{grid-template-columns:repeat(4,1fr)}
+.terms div{padding:8px 10px 0 0;border-top:1px solid var(--line)}
+.terms dt{font-weight:600}
+.terms dd{font-size:14px;color:var(--muted);margin:3px 0 0}
+#interactions{table-layout:fixed;width:100%;margin-bottom:8px}
+#interactions caption{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#interactions :is(th,td){padding:1px;text-align:center;color:#445879;border:0}
+#interactions tr>:first-child{width:12%;text-align:left}
+[data-message]{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:100%;min-height:40px;background:#f6f7f9;color:#354762;border:0;font-size:14px;line-height:1.3;font-weight:500;padding:5px}
+[data-message]:hover{background:var(--faint)}
+[data-message][aria-pressed=true]{color:white;background:var(--blue)}
+[data-message] span:not(:empty){font:600 13px var(--font);color:inherit}
+#interactions [data-message]{min-height:55px}
+.nameExample{display:grid;grid-template-columns:minmax(180px,240px) 1fr;align-items:center;gap:4%;padding:8px 0;margin:8px 0 14px}
+.nameExample strong{display:block;font-size:17px;margin-top:0}
+.nameExample p{font-size:15px;margin:6px 0;line-height:1.45}
+#revealNames{margin-top:6px}
+#littleSum+figcaption{height:76px}
+@media(max-width:850px){
+ .terms,.nameGrid{grid-template-columns:1fr 1fr}
+ [data-message]{font-size:13px;flex-direction:column;padding:6px}
+ #interactions [data-message]{min-height:94px}
+}
+@media(max-width:600px){
+ .nameExample{grid-template-columns:1fr;text-align:center;gap:6px;padding:6px 0}
+ .nameExample svg{max-width:210px;display:block;margin:auto}
+ .nameExample>div:last-child{min-height:98px}
+ .nameExample strong{font-size:16px}
+ .terms div{padding:4px 8px}.terms dd{font-size:14px}
+ #interactions{font-size:11px;min-width:0}
+ #interactions tr>:first-child{width:20%}
+ #interactions :is(th,td){padding:2px}
+ #interactions [data-message]{font-size:11px;min-height:112px;padding:2px;gap:4px}
+ #interactions [data-message] span:not(:empty){font-size:11px}
+}
+@media(max-width:365px){
+ .nameTable{margin-inline:-6px}
+ #interactions :is(th,td){padding:1px}
+ #interactions [data-message]{padding:1px;font-size:10.5px;letter-spacing:-.15px}
+}
+.bridge+.bridge{margin-top:28px}
+.labHead,#edgeOptions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.edgeDemo{display:grid;grid-template-columns:1fr 1fr;justify-items:center;margin:0 auto;max-width:320px}
+.edgeDemo svg{grid-column:1/-1;width:100%;height:auto}
+.edgeDemo button{width:88px;padding:5px 2px;background:#f6f7f9;color:var(--muted);font-size:13px}
+.edgeDemo button[aria-pressed=true]{color:var(--blue);background:#e3ebff;border-color:#94acf6}
+.edgeDemo b{display:block;font-size:18px;margin:2px 0}
+#edgeOptions{justify-content:center}
+#edgeOptions button{font:16px var(--font);color:var(--muted);min-width:0;padding:8px;border-radius:2px}
+#edgeOptions button[aria-pressed=true]{color:white;background:var(--blue);border-color:var(--blue)}
+#splitLab,#swapLab{margin:18px 0;padding:14px 0;border-block:1px solid var(--line)}
+.testTree{display:flex;align-items:center;gap:16px;padding:8px 0;margin-top:6px}
+#surround{width:190px;flex:none}
+#surround svg{width:100%}
+#roundGuide{font-size:15px;max-width:500px;margin:5px 0 0}
+@media(max-width:640px){
+ .testTree{gap:9px;font-size:12px}
+ #roundGuide{font-size:12px;line-height:1.45}
+ #surround{width:37%}
+}
+#clusters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#clusters div{display:flex;flex-wrap:wrap;gap:4px;border:1px solid #98b2ed;border-radius:2px;padding:5px;background:#e6eeff}
+#clusters span{display:grid;width:43px;text-align:center;padding:6px 0;background:white;border-radius:2px;font:12px var(--font);color:#59677f}
+#clusters b{font-size:15px;color:#2542a2;margin-top:6px}
+#clusters div:has(> :only-child){background:#e0f3ea;border-color:#7fc5ae}
+#roundNote{font-size:15px;color:#344964;min-height:52px}
+#rewind{font-size:14px;color:var(--blue);margin-top:8px}
+@media(max-width:760px){
+  #clusters{min-height:275px;align-content:start;gap:4px}
+ #clusters div{padding:3px}
+ #clusters span{width:34px}
+ #split{padding:8px;font-size:12px}
+ #roundNote{min-height:110px;font-size:14px}
+}
+.labHead{font-weight:600;font-size:14px}
+#pairChoice{background:white;color:#173aa4;border:1px solid #b6c6df;border-radius:2px;padding:9px;font:600 14px var(--font);margin-left:9px}
+#swapSetting{font:600 20px var(--font);letter-spacing:-.03em}
+.trial{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5%;min-height:200px;text-align:center;margin-top:6px;padding:8px 0}
+.trial .sample:only-child{grid-column:1/-1}
+.sample svg{width:100%;max-width:330px;display:block;margin:auto}
+.sample b{font:600 14px var(--font)}
+#verdict{padding-top:6px;color:#354762;min-height:85px;max-width:790px;line-height:1.55}
+#verdict strong{color:var(--blue)}
+.swapActions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#different{border:1px solid #b6c6df;color:#2542a2;border-radius:2px;font-weight:600;padding:10px 16px;font-size:14px}
+#swapBack{margin-left:auto;font-size:14px;color:#52657e}
+#pairProgress{display:flex;gap:12px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums;margin:12px 0}
+#pairDots{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;width:128px}
+#pairDots i{background:var(--line);height:5px;transition:background .25s}
+#pairDots .apart{background:var(--green)}
+#verification td:nth-child(2){background:linear-gradient(to right,#d6e4ff var(--bar),transparent var(--bar));padding-left:6px}
+@media(max-width:760px){
+  #swapSetting{font-size:19px}
+ .trial{gap:6px;min-height:clamp(172px,calc(35.78vw + 50px),218px)}
+ .sample b{font-size:11px}
+ .trial .sample:only-child svg{width:80%}
+ .labHead label{font-size:0}
+ #pairChoice{margin:0;font-size:12px;padding:7px 1px}
+ .swapActions{gap:7px;min-height:40px}
+ #trySwap,#different{font-size:12px;padding:10px 7px}
+ #verdict{font-size:14px;min-height:152px}
+}
+.mergeButtons,#mergeStats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.mergeButtons button{font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--line);background:white;color:var(--blue);cursor:pointer}
+.mergeButtons [aria-pressed=true]{background:var(--blue);color:white}
+#mergeTree{display:block;width:min(100%,520px);margin:8px auto;font:14px var(--font);text-anchor:middle}
+#mergeStats{font-size:15px;font-variant-numeric:tabular-nums;gap:14px}
+#mergeNote{text-align:center;min-height:3.4em;margin:6px auto 0;max-width:480px}
+@media(max-width:480px){#mergeNote{min-height:5em}.mergeButtons button{font-size:13px;padding:6px}#mergeStats{gap:8px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="prev" viewBox="0 0 24 24"><path d="m16 5-8 7 8 7"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m8 5 8 7-8 7"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M4 4v6h6m-6 0a8 8 0 1 1 1 7"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+</defs></svg>
+<div class="wrap">
+<header id="top"><h1>The 19-State Rotation Theorem</h1>
+<nav><a href="#resources" id="proofLink">Lean proofs</a><div class="resources"><a id="repo" href="https://github.com/enesunal/19states">GitHub</a><a id="paper" href="https://zenodo.org/records/25531790/files/19-State-Rotation-Theorem.pdf">Preprint PDF</a></div></nav></header>
+<main>
+<noscript><p>The interactive examples need JavaScript. The preprint and Lean source are available through the links above.</p></noscript>
+<section class="intro">
+<p>How many turns does a tree need to group every run of matching leaves?<br>We can find the minimum in one pass if each branch tells its parent just enough.</p>
+</section>
+<article id="guide">
+<section class="explain">
+<div><h2>What can we keep?</h2>
+<p>Compare two drafts of a document. A and B match across drafts (green). C has changed (red).</p>
+<p>We can reuse A and B together. The gap between two matches is <strong>active</strong> (◆). A gap beside a clash is <strong>passive</strong> (○). Try changing B.</p></div>
+<figure class="sketch">
+<div class="draft"><span>Draft 1</span><b>A</b><b>B</b><b>C</b></div>
+<div class="draft"><span>Draft 2</span><b>A</b><b id="draftB">B</b><b class="changed">C′</b></div>
+<div class="draft marks"><span>Gaps</span><b id="gapAB">◆</b><b>○</b></div>
+<figcaption id="gapNote" aria-live="polite">A and B match across drafts. One active gap.</figcaption>
+<button id="editB">Change section B</button></figure>
+</section>
+<section class="explain">
+<div><h2>One rotation</h2>
+<p>Back in the original drafts, B shares a branch with C. That branch contains a change, so we have to check A and B separately.</p>
+<p>Rotate the fork in both drafts. The order stays A, B, C. Now A and B share a branch, so one check covers both.</p></div>
+<figure class="sketch"><svg id="littleTurn" viewBox="0 0 340 172" role="img"></svg>
+<figcaption id="turnNote" aria-live="polite"></figcaption><button id="turnOnce">Rotate the fork</button></figure>
+</section>
+<section class="explain">
+<div><h2>Which way does a branch face?</h2>
+<p>Imagine cutting a branch out of the tree. Look at the two gaps just outside it. Each can be active or passive. These two gaps tell us where the branch can connect to matching neighbors.</p>
+<p>With no active gap, the branch is <strong>closed</strong>. One active gap makes it <strong>left-facing</strong> or <strong>right-facing</strong>. With two, it can connect on <strong>both sides</strong>.</p>
+<p>Choose a pair of marks below the fork, or change either edge yourself.</p></div>
+<figure class="sketch" id="edges">
+<div class="edgeDemo">
+<svg viewBox="0 0 320 80" role="img" aria-label="One parent connected to the left and right edge controls">
+<path d="M160 14 C160 46 80 36 80 80 M160 14 C160 46 240 36 240 80" fill="none" stroke="#91a5ce" stroke-width="2.5"/>
+<circle cx="160" cy="14" r="11" fill="#264dd9"/>
+</svg>
+<button id="leftEdge" aria-label="Toggle left gap"></button>
+<button id="rightEdge" aria-label="Toggle right gap"></button>
+</div>
+<figcaption id="edgeNote" aria-live="polite"></figcaption><div id="edgeOptions" role="group" aria-label="Choose both edges"></div></figure>
+</section>
+<section class="explain">
+<div><h2>Counting turns in advance</h2>
+<p>Return to A, B and C. Only the gap between A and B is active. A sends <strong>Right-facing leaf</strong>, B sends <strong>Left-facing leaf</strong>, and C sends <strong>Closed</strong>.</p>
+<p>Join B and C. Their parent still faces left, but now it contains a passive gap. Call its message <strong>Left-facing branch</strong>. Try joining it with A.</p>
+<p>For now, the message must tell us both gap marks. Each fork reads its two children’s messages and chooses a message and a <strong>local charge</strong>. It adds that charge to the children’s totals. It can’t use the totals to choose the message. At the root, the total gives the minimum number of turns.</p></div>
+<figure class="sketch"><svg id="littleSum" viewBox="0 0 340 172" role="img"></svg>
+<figcaption id="sumNote" aria-live="polite"></figcaption><button id="passUp">Join B and C</button></figure>
+</section>
+<section class="bridge" id="messages"><h2>The 19 messages</h2>
+<p>We’ve met four messages. Mirror the left-facing branch to get a <strong>Right-facing branch</strong>. Put a single matching leaf between two matching neighbors to get a <strong>Two-sided leaf</strong>. That gives us six. Select any name to see the branch outlined in blue.</p>
+<div id="simpleNames" class="nameGrid" role="group" aria-label="Six boundary messages"></div>
+<div id="simpleExample" class="nameExample" aria-live="polite"></div>
+<p>Now put a passive gap <em>inside</em> a branch whose two outer gaps are active. What happens on one side can affect the charge on the other. The paper gives each end a level. Here are the names we’ll use for the levels and the extra flag.</p>
+<dl class="terms">
+<div><dt>Neutral</dt><dd>Level 0. Extending the run costs an extra turn.</dd></div>
+<div><dt>Offer</dt><dd>Level 1. No extra turn to extend, no discount to close.</dd></div>
+<div><dt>Exchange</dt><dd>Level 2. Closing with one matching leaf saves a turn.</dd></div>
+<div><dt>Pending</dt><dd>Level 2 with a flag. Extending this end preserves the opposite level.</dd></div>
+</dl>
+<p>Read the <strong>left</strong> side down the rows and the <strong>right</strong> side across the columns. Try Left offer, then Right offer. Watch how the branch inside the blue outline changes.</p>
+<p>The first three choices on each side give nine combinations. A flag can go on one level-2 end if the opposite level is positive. That gives four more combinations. A dash marks an unavailable pairing.</p>
+<div class="nameTable">
+<table id="interactions"><caption>Two active edges with a passive gap inside</caption></table>
+</div>
+<div class="nameExample" id="nameExample" aria-live="polite"></div>
+<p>We now have <strong>6 + 9 + 4 = 19</strong> names. These describe how a branch behaves at a join. Several different branches can share one name.</p>
+<p>For the next experiment, let’s shorten the names to <strong>q0 through q18</strong>. The number is just a label. For example, q1 means Right-facing leaf and q2 means Right-facing branch.</p>
+<button class="btn" id="revealNames" aria-pressed="false">Show short labels in the table</button>
+</section>
+<section class="bridge"><h2>Same edges. Same message?</h2>
+<p>Do we really need every one of those names? Start with <strong>Right-facing leaf (q1)</strong> and <strong>Right-facing branch (q2)</strong>. Both have a passive gap on the left and an active gap on the right. The blue outline marks the part we’ll replace.</p>
+<p>Could we give them the same label and just adjust the total? Try the swap and see how many extra turns it takes.</p>
+<figure id="swapLab">
+<div class="labHead"><span id="swapSetting"></span><label>Compare <select id="pairChoice"></select></label></div>
+<div class="trial" id="examples"></div>
+<div id="verdict" aria-live="polite"></div>
+<div class="swapActions"><button class="btn" id="trySwap"></button><button id="different" hidden>It could change</button><button id="swapBack" hidden>← Back</button></div>
+</figure>
+</section>
+<section class="bridge"><h2>How many labels survive the test?</h2>
+<p>With neither edge active, one label works. With just one active edge, the swap you tried forces a second label. The same thing happens on the opposite side. That gives us <strong>1 + 2 + 2</strong> so far.</p>
+<p>What about two active edges? Take the 14 branches from the proof, q5 through q18. Start with <strong>one shared label</strong> for all of them. Each square below tracks a pair of branches. It turns green when a tree forces those two apart.</p>
+<p>Put each branch in a first tree to get its starting cost. Then move it to a second tree. If two branches can share a label, their costs must change by the same amount. Each blue box groups branches still in contention for a shared label. A green box marks a branch that stands alone.</p>
+<figure id="splitLab">
+<div class="labHead"><span id="round"></span><button id="split" class="btn">Try tree 2</button></div>
+<div class="testTree"><div id="surround"></div><div><strong>Put each branch at X</strong><p id="roundGuide"></p></div></div>
+<div id="clusters"></div>
+<div id="pairProgress"><div id="pairDots" aria-hidden="true"></div><span id="pairTotal" aria-live="polite"></span></div><figcaption id="roundNote" aria-live="polite"></figcaption>
+<button id="rewind" disabled>← Previous tree</button>
+</figure>
+<p>Once all 14 stand apart, there are 14 × 13 ÷ 2 = 91 distinct pairs in this group. Add one pair from each of the two mixed groups. That makes 93 pairs whose differences we can see in the swap test above.</p>
+<p>Add the groups back together. We need one label for neither edge, two for the left edge alone, two for the right edge alone and fourteen for both. That gives <strong>1 + 2 + 2 + 14 = 19</strong>.</p>
+<p>This gives a lower bound of 19 <strong>when each label must reveal both edge marks</strong>. In the other direction, the 19-label table handles every legal join. The Lean proof shows its score can fall by at most one per turn, and a turn that lowers it always exists until the score reaches zero. Those two facts make the score exact for trees of any size.</p>
+</section>
+<section class="bridge" id="compare">
+<h2>Why 19 if 17 will do?</h2>
+<p>So far, a parent could read a message and tell which of the branch’s two outside gaps were active. What if we only want the minimum number of turns?</p>
+<p>Follow the four leaves below. A filled diamond marks an active gap. The first and third leaves have one active gap each, on opposite sides. The second has two. The last has none. Each change also reruns the 24-leaf tree from the next section.</p>
+<figure id="mergeLab">
+<div class="mergeButtons">
+<button type="button" aria-pressed="false" id="mergeOne">Merge q1 + q3</button>
+<button type="button" aria-pressed="false" id="mergeEqual">Merge q5 + q0</button>
+</div>
+<svg id="mergeTree" viewBox="0 0 400 196" role="img" aria-label="Three matches and a clash. Read each message upward from the leaves."></svg>
+<div id="mergeStats" aria-live="polite"></div>
+<figcaption id="mergeNote"></figcaption>
+</figure>
+<p>Try both merges. The leaves still see their gaps. A blue s marks a shared message. Once both pairs merge, we renumber the whole table from s0 through s16. From s1 alone the parent can’t tell left from right. From s3 it can’t tell both from neither.</p>
+<p>Why does that work? Some branches can never meet. Their shared gap must agree, and we already folded matching siblings together. Among the joins that remain possible, whenever two pairs now look alike, they send the same new message and add the same charge.</p>
+<p>This is why 17 labels suffice. Ruling out 16 takes a separate proof, even for machines that choose entirely different messages and charges. Lean verifies both minima for this additive model. In the walkthrough below we keep the 19 messages so you can still read the edges.</p>
+</section>
+<section class="bridge"><h2>The full tree</h2>
+<p>Back in the 19-state model, Closed (q0) appeared twice in our little tree. C sent it with a total of 0. The root sent it with a total of 1. That’s the trick. A label can repeat while the total keeps growing.</p>
+<p>Here is the smallest example that uses all 19 labels in this table. We start after combining every branch that already matches. The 19-state evaluator also works on the intermediate trees, where a rotation can put matching leaves together. Follow the gaps, watch 47 nodes send their messages, then see all <strong>30 rotations</strong> that achieve the minimum.</p>
+<p>Watch the two totals as the messages travel up. The <strong>subtree total</strong> counts charges below and including the current node. The <strong>running sum</strong> counts every charge seen so far. They agree at the root.</p></section>
+</article>
+<section class="panel" id="demo" aria-label="Interactive rotation walkthrough">
+<div class="board">
+<div class="scene">
+<div class="legend"><span class="item"><i class="dot"></i>Match</span><span class="item"><i class="dot red"></i>Clash</span><span class="item" id="gapLegend"><i class="dot gap"></i>Active gap</span><button id="fit">Fit tree</button><button id="expand" aria-label="Expand tree"></button></div>
+<div id="viewport"><svg id="graph" role="group" aria-label="Ordered binary comparison tree" viewBox="0 0 950 474"></svg></div>
+</div>
+<aside id="metrics" aria-label="Current calculation"></aside>
+</div>
+<div class="rack"><div class="pills" id="pills" role="group" aria-label="Find a label in the message walkthrough"></div></div>
+<div class="console">
+<div id="actions">
+<button class="icon" id="back" aria-label="Back one step" title="Back"></button>
+<div class="timeline"><div id="progress" role="slider" tabindex="0" aria-label="Walkthrough timeline" aria-valuemin="0" aria-valuemax="103"><div id="track"></div><i id="thumb"></i></div><div id="chapters"></div></div>
+<button class="icon" id="forward" aria-label="Forward one step" title="Forward"></button>
+<button class="icon" id="restart" aria-label="Reset walkthrough" title="Reset"></button>
+</div>
+<div id="detail" aria-live="polite" aria-atomic="true"></div>
+</div>
+</section>
+<article id="notes">
+<details><summary>Why exactly 19 messages?</summary>
+<p>In the structural model, a branch sends its parent a label and a total. The label records the marks on the two gaps at its edges, plus anything else the parent needs to know. The parent reads the two labels to choose its own label and local charge. The totals are added separately.</p>
+<table><thead><tr><th>Left gap</th><th>Right gap</th><th>Labels</th><th>Count</th></tr></thead><tbody>
+<tr><td>Passive</td><td>Passive</td><td>q0</td><td>1</td></tr>
+<tr><td>Passive</td><td>Active</td><td>q1, q2</td><td>2</td></tr>
+<tr><td>Active</td><td>Passive</td><td>q3, q4</td><td>2</td></tr>
+<tr><td>Active</td><td>Active</td><td>q5–q18</td><td>14</td></tr>
+</tbody></table>
+<p>When both edges are active, resolving one side can affect what the other costs. Fourteen different messages are needed to preserve those interactions. Together the four groups give <strong>1 + 2 + 2 + 14 = 19</strong>.</p>
+<p>Why can’t two labels merge? If two branches send the same label, substituting one for the other must change the answer by a fixed amount wherever they fit with the same edge marks. One example changes the distance from 1 to 3 in one surrounding tree and from 4 to 7 in another. The changes differ, so the labels must differ too.</p>
+</details>
+<details id="minimum"><summary>Why does the smallest example need 24 leaves?</summary>
+<p>This is a separate, reproducible search for this specific table. The Lean theorem proves the minimum number of labels for the model. It doesn’t claim a minimum tree size for displaying all of them at once.</p>
+<p>Start with every allowed leaf. At each larger size, join smaller trees whose touching marks agree with the neighboring leaf types. Skip pairs of matching leaves, since they would already be a single piece. Keep one representative for each root label, first and last leaf types, single-match status, and set of labels used.</p>
+<p>A larger tree with that same description can always be replaced by its smaller representative without changing which labels occur. At the root both outside marks must be passive. The search stops at the first size that reaches all 19 labels.</p>
+<button class="btn" id="verify">Show labels by tree size</button>
+<div id="verification" aria-live="polite"></div>
+<p>The example in the viewer uses <code>C</code> for a match, <code>D</code> for a clash and parentheses for joins.</p>
+<pre id="raw"></pre>
+</details>
+<details id="resources"><summary>What did Lean prove?</summary>
+<p><strong>Exact distance.</strong> Every legal rotation changes the score by at most one. Whenever the score is positive, some rotation lowers it by one. At zero, the layout has the lowest possible refresh cost. Together these facts prove the distance for all finite snapshot pairs.</p>
+<p><strong>With endpoint recovery.</strong> The minimum is 19. The swap exercise uses 115 witness substitutions. They produce 101 distinct trees of at most 14 terminals each. A separate proof sharpens the cutoff to <strong>12</strong>. Every smaller machine fails by that size, and an 18-state machine works through 11. The 24-leaf example answers a different question about seeing all labels in one tree.</p>
+<p><strong>Distance alone.</strong> The minimum is 17. For this model the smallest cutoff that forces 17 labels lies between 12 and 14 terminals. Both results concern additive evaluators on contracted inputs. Neither imposes a limit on unrestricted algorithms.</p>
+<p><strong>Scope.</strong> A turn rotates the same fork in both drafts and preserves leaf order. Allowing unit-cost exchanges of children, called twists, rules out every finite label set in this additive model. The swap test above replaces one branch in an example to compare distances. It is not a move in the rotation problem.</p>
+<p>In the <a id="proofSource" href="https://github.com/enesunal/19states/blob/main/Verify.lean">Lean verification file</a>, look for these declarations under <code>Rotation</code>.</p>
+<pre>exact_minimum · exactly_nineteen
+Finite.structural_threshold
+Free.exactly_seventeen · Free.no_decoder
+Finite.smaller_fails · Swap.no_finite_bank</pre>
+<p>The browser examples, animations and size search are independent of the Lean proofs. The <a id="paperSource" href="https://github.com/enesunal/19states/blob/main/preprint/main.tex">version 1.0.0 manuscript</a> gives the linear-time analysis and the equivalent polygon problem for prescribed diagonals spanning pairwise disjoint closed intervals. It does not solve the distance between arbitrary fixed trees.</p>
+</details>
+</article>
+</main>
+<footer><span>Enes Unal · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span>
+<a href="https://doi.org/10.5281/zenodo.25531790">DOI 10.5281/zenodo.25531790</a><a href="#top">Back to top ↑</a></footer>
+</div>
+<!-- The same evaluator runs in the article and the offline verification script. -->
+<script id="evaluator">
+'use strict';
+const original="(C(((C(((C(((CD)(DC))C))((CD)C))(((C(DC))(C((CD)C)))((C(DC))C))))C)C))";
+const moves=["10","1","01","01","0","10","10","10","1","10","111","1110","1110","111","1110","11001","11001","1100","11001","001","001","00","001","00001","0000","00010","00010","0001","00010","00001"];
+// cell = 4 * output label index + local fee. -1 marks incompatible endpoints.
+const matrix=[
+[0,8,9,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],
+[-1,-1,-1,0,1,4,9,9,8,9,9,9,8,9,8,8,8,9,8],
+[-1,-1,-1,1,2,9,10,10,10,10,10,10,10,10,10,10,10,10,10],
+[16,44,29,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],
+[17,37,26,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],
+[-1,-1,-1,12,17,20,34,29,33,62,66,29,33,29,33,61,65,29,33],
+[-1,-1,-1,17,18,42,27,27,27,39,43,39,39,43,43,39,43,43,43],
+[-1,-1,-1,17,18,70,31,31,31,47,55,47,47,55,55,47,55,55,55],
+[-1,-1,-1,17,18,74,35,35,35,51,59,51,51,59,59,51,59,59,59],
+[-1,-1,-1,17,18,37,27,27,26,39,43,39,26,43,26,26,26,43,26],
+[-1,-1,-1,16,18,41,27,26,26,39,43,26,26,26,26,26,26,26,26],
+[-1,-1,-1,17,18,37,31,31,26,47,55,47,26,55,26,26,26,55,26],
+[-1,-1,-1,17,18,37,35,35,26,51,59,51,26,59,26,26,26,59,26],
+[-1,-1,-1,16,18,41,31,26,26,47,55,26,26,26,26,26,26,26,26],
+[-1,-1,-1,16,18,41,35,26,26,51,59,26,26,26,26,26,26,26,26],
+[-1,-1,-1,17,18,37,35,35,26,51,59,51,26,59,26,26,26,59,26],
+[-1,-1,-1,16,18,41,35,26,26,51,59,26,26,26,26,26,26,26,26],
+[-1,-1,-1,16,18,69,31,26,26,47,55,26,26,26,26,26,26,26,26],
+[-1,-1,-1,16,18,73,35,26,26,51,59,26,26,26,26,26,26,26,26]
+];
+
+function parse(s){
+ let i=0;
+ function read(){let c=s[i++];if(c==='C'||c==='D')return c;if(c!=='(')throw Error('Layout');let node=[read(),read()];if(s[i++]!==')')throw Error('Join');return node}
+ return read()
+}
+const word=original.replace(/[()]/g,'');
+const gaps=Array.from({length:25},(_,i)=>word[i-1]==='C'&&word[i]==='C');
+const left=q=>q>=3,right=q=>q===1||q===2||q>=5;
+function turn(t,m){
+ if(m.length===1){const [a,b]=t;return m==='0'?[a[0],[a[1],b]]:[[a,b[0]],b[1]]}
+ return m[0]==='0'?[turn(t[0],m.slice(1)),t[1]]:[t[0],turn(t[1],m.slice(1))]
+}
+function evaluate(t,marks=gaps){
+ let nodes=[],leaves=[],pointer=0,byPath={},total=0;
+ function visit(t,path){
+   const n={path,l:pointer,fee:0,cost:0,height:0};
+   if(typeof t==='string'){
+    n.tag=t;n.clean=t==='C';n.pieces=1;
+    n.q=(marks[pointer]?3:0)+(marks[pointer+1]?1:0);
+    if(n.q===4)n.q=5;
+    n.key='t'+pointer++;leaves.push(n);
+   }else{
+    n.a=visit(t[0],path+'0');n.key='g'+pointer;n.b=visit(t[1],path+'1');
+    n.clean=n.a.clean&&n.b.clean;
+    n.pieces=n.clean?1:n.a.pieces+n.b.pieces;
+    const val=matrix[n.a.q][n.b.q];if(val<0)throw Error('Incompatible marks');
+    n.q=val>>2;n.fee=val%4;n.cost=n.a.cost+n.b.cost+n.fee;
+    n.height=Math.max(n.a.height,n.b.height)+1
+   }
+   n.r=pointer;n.id=nodes.length;n.sum=total+=n.fee;
+   nodes.push(n);byPath[path]=n;return n
+ }
+ const root=visit(t,'');return {root,nodes,byPath,leaves}
+}
+// Sample fragments and hole contexts from Rotation/Probes.lean.
+// Each context wraps X in the order prescribed by the proof.
+const fragments=["C", "C", "(C(DC))", "C", "(C(DC))", "C", "((CD)(DC))", "(C(DC))", "(C((CD)(DC)))", "((CD)C)", "(((CD)(DC))C)", "((C(DC))((CD)C))", "((C((CD)C))((CD)C))", "((C(DC))((C(DC))C))", "((C((CD)C))((C(DC))C))", "(C((CD)C))", "(C(((CD)(DC))C))", "((C(DC))C)", "((C((CD)(DC)))C)"];
+const probes=[['X'],['(X(CD))','((X(C((CD)C)))C)'],['((DC)X)','(C(((C(DC))C)X))'],
+ ['(C(X(CD)))','((C(X(C((CD)C))))C)','((CX)C)','(C(XC))','(C((CX)(CD)))','(C((XC)(CD)))','(C(((CX)C)(CD)))','(C((C(XC))(CD)))']];
+const families=[[0],[1,2],[3,4],Array.from({length:14},(_,i)=>i+5)];
+function probe(q,context){
+ const raw=context.replace('X',fragments[q]),letters=s=>s.replace(/[()]/g,'');
+ const from=letters(context.split('X')[0]).length,to=from+letters(fragments[q]).length;
+ const tags=letters(raw),marks=Array.from({length:tags.length+1},(_,i)=>tags[i-1]==='C'&&tags[i]==='C');
+ const f=evaluate(parse(raw),marks),part=f.nodes.find(v=>v.l===from&&v.r===to);
+ if(!part||part.q!==q||raw.includes('(CC)'))throw Error('Invalid substitution');
+ return {f,part,cost:f.root.cost}
+}
+function comparePair([a,b,group]){
+ const contexts=probes[group].slice(0,a===5?2:8),tests=contexts.map(c=>{
+   const x=probe(a,c),y=probe(b,c);return {x,y,delta:y.cost-x.cost}
+ });
+ return [tests[0],tests.find(t=>t.delta!==tests[0].delta)]
+}
+const pairs=[];
+families.forEach((qs,g)=>qs.forEach((a,i)=>qs.slice(i+1).forEach(b=>pairs.push([a,b,g]))));
+
+const frames=[];let tree=parse(original);
+for(let i=0;i<=moves.length;i++){
+ const frame=evaluate(tree);frames.push(frame);
+ if(frame.root.cost!==moves.length-i)throw Error('Distance mismatch');
+ if(i<moves.length)tree=turn(tree,moves[i])
+}
+const base=frames[0],bits=Array.from({length:19},(_,i)=>i);
+// The distance-only table from Rotation/Table17.lean, encoded like matrix.
+
+const compact=[
+[0,29,18,1,0,0,0,0,0,0,0,0,0,0,0,0,0],
+[13,0,21,0,9,9,8,9,9,9,8,9,8,8,8,9,8],
+[14,13,0,9,10,10,10,10,10,10,10,10,10,10,10,10,10],
+[1,8,9,12,26,21,25,54,58,21,25,21,25,53,57,21,25],
+[2,1,0,34,19,19,19,31,35,31,31,35,35,31,35,35,35],
+[2,1,0,62,23,23,23,39,47,39,39,47,47,39,47,47,47],
+[2,1,0,66,27,27,27,43,51,43,43,51,51,43,51,51,51],
+[2,1,0,29,19,19,18,31,35,31,18,35,18,18,18,35,18],
+[2,0,0,33,19,18,18,31,35,18,18,18,18,18,18,18,18],
+[2,1,0,29,23,23,18,39,47,39,18,47,18,18,18,47,18],
+[2,1,0,29,27,27,18,43,51,43,18,51,18,18,18,51,18],
+[2,0,0,33,23,18,18,39,47,18,18,18,18,18,18,18,18],
+[2,0,0,33,27,18,18,43,51,18,18,18,18,18,18,18,18],
+[2,1,0,29,27,27,18,43,51,43,18,51,18,18,18,51,18],
+[2,0,0,33,27,18,18,43,51,18,18,18,18,18,18,18,18],
+[2,0,0,61,23,18,18,39,47,18,18,18,18,18,18,18,18],
+[2,0,0,65,27,18,18,43,51,18,18,18,18,18,18,18,18]
+];
+const pack=[3,1,2,1,0,3,4,5,6,7,8,9,10,11,12,13,14,15,16];
+const sample=evaluate(parse('(C(C(CD)))'),[false,true,true,false,false]);
+
+function machine(one,equal){
+ const full=one&&equal;
+ function label(q){
+  if(full)return 's'+pack[q];
+  if(one&&(q===1||q===3))return 's1';
+  if(equal&&(q===0||q===5))return 's3';
+  return 'q'+q
+ }
+ const rules=new Map(),idle=new Set([0,1,3,5]);
+ let checked=0;
+ for(const i of bits)for(const j of bits){
+  const cell=matrix[i][j];
+  if(cell<0||(i===3&&j===1)||(right(i)&&idle.has(i)&&idle.has(j)))continue;
+  const key=label(i)+'/'+label(j),out=label(cell>>2),fee=cell%4;
+  const old=rules.get(key);
+  if(old&&(old.out!==out||old.fee!==fee))throw Error('Ambiguous join '+key);
+  if(full&&compact[pack[i]][pack[j]]!==4*pack[cell>>2]+fee)throw Error('Table disagreement '+key);
+  rules.set(key,{out,fee});checked++
+ }
+ function run(tree){
+  const gap=k=>tree.leaves[k-1]?.clean===true&&tree.leaves[k]?.clean===true;
+  const values=[];
+  for(const n of tree.nodes){
+   let out,fee=0,cost=0;
+   if(n.tag){
+    const a=gap(n.l),b=gap(n.r);
+    out=full?(a===b?'s3':'s1'):label(a?(b?5:3):(b?1:0))
+   }else{
+    const a=values[n.a.id],b=values[n.b.id];
+    if(full){
+     const v=compact[Number(a.out.slice(1))][Number(b.out.slice(1))];
+     out='s'+(v>>2);fee=v%4
+    }else({out,fee}=rules.get(a.out+'/'+b.out));
+    cost=a.cost+b.cost+fee
+   }
+   if(out!==label(n.q)||fee!==n.fee||cost!==n.cost)throw Error('Mismatch at '+n.path);
+   values.push({out,fee,cost})
+  }
+  return values
+ }
+ return {run,checked,size:new Set(bits.map(label)).size}
+}
+
+// Exhaust the distinct replacement signatures in order of terminal count.
+// Equal signatures are interchangeable, including in a proper subtree.
+function sizeSearch(){
+ const seen=new Set(),levels=[[]],rows=[];
+ function add(level,q,first,last,single,mask){
+  const id=(((q*2+first)*2+last)*2+single)*524288+mask;
+  if(!seen.has(id)){seen.add(id);level.push({q,first,last,single,mask})}
+ }
+ for(let size=1;size<=24;size++){
+  const level=[];
+  if(size===1){
+   for(const q of [0,1,3,5])add(level,q,1,1,1,1<<q);
+   add(level,0,0,0,0,1)
+  }
+  for(let i=1;i<size;i++)for(const a of levels[i])for(const b of levels[size-i]){
+   if(a.single&&b.single)continue;
+   const active=!!(a.last&&b.first);
+   if(right(a.q)!==active||left(b.q)!==active)continue;
+   const q=matrix[a.q][b.q]>>2;
+   add(level,q,a.first,b.last,0,a.mask|b.mask|(1<<q))
+  }
+  levels.push(level);
+  let best=rows.at(-1)?.best||0;
+  for(const t of level)if(!left(t.q)&&!right(t.q)){
+    let c=0;for(let m=t.mask;m;m&=m-1)c++;best=Math.max(best,c)
+  }
+  rows.push({size,best,count:level.length});
+  if(best===19)break
+ }
+ return rows
+}
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const icon=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#'+name+'"/></svg>';
+if(location.protocol==='file:'){
+ $('proofSource').href='Verify.lean';
+ $('paperSource').href='preprint/main.tex'
+}
+for(const id of ['paper','repo'])$(id).innerHTML+=icon('external');
+$('proofLink').onclick=()=>{$('resources').open=true};
+if(location.hash==='#resources')$('resources').open=true;
+// The three little demonstrations share the same ordered leaves.
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const motion=(duration,delay=0)=>({duration,delay,easing:'cubic-bezier(.23,.68,.3,1)',fill:'backwards'});
+function rise(el,delay=0){
+ if(!el||reducedMotion.matches)return;
+ el.animate([{opacity:0,translate:'0 5px'},{opacity:1,translate:'0 0'}],motion(320,delay))
+}
+function pulse(el,delay=0){
+ if(!el||reducedMotion.matches)return;
+ el.style.transformOrigin='center';
+ el.style.transformBox='fill-box';
+ el.animate([{scale:1},{scale:1.18,offset:.4},{scale:1}],motion(440,delay))
+}
+let edited=false,turned=false,lesson=0;
+$('editB').onclick=()=>{
+ edited=!edited;
+ $('draftB').classList.toggle('changed',edited);
+ $('draftB').textContent=edited?'B′':'B';
+ $('gapAB').textContent=edited?'○':'◆';
+ $('gapNote').textContent=edited?'Only A matches. Both gaps are passive.':'A and B match across drafts. One active gap.';
+ pulse($('draftB'));pulse($('gapAB'),200);rise($('gapNote'));
+ $('editB').textContent=edited?'Restore section B':'Change section B'
+};
+const messageNames=[
+ 'Closed','Right-facing leaf','Right-facing branch','Left-facing leaf','Left-facing branch','Two-sided leaf',
+ 'Neutral','Left offer','Left exchange','Right offer','Right exchange','Double offer',
+ 'Left exchange, right offer','Left offer, right exchange','Double exchange',
+ 'Left pending, right offer','Left pending, right exchange','Left offer, right pending','Left exchange, right pending'
+];
+function littleTree(id,after,step,amount=after?1:0){
+ // The two fork identities switch levels. A, B and C stay stationary.
+ const ab=[135-15*amount,24+56*amount],bc=[220-15*amount,80-56*amount];
+ const [root,top]=after?bc:ab,[fork,lowerY]=after?ab:bc;
+ const edge=(x,y,u,v)=>'<path d="M'+x+' '+y+' C'+x+' '+(y+32)+' '+u+' '+(y+15)+' '+u+' '+v+'" fill="none" stroke="'+(after&&y===lowerY?'#087759':'#93a8cd')+'" stroke-width="2.3"/>';
+ const node=(x,y,label,color)=>'<g transform="translate('+x+' '+y+')"><rect x="-21" y="-17" width="42" height="34" rx="3" fill="'+color+'"/><text text-anchor="middle" y="5" fill="white" font-size="15">'+label+'</text></g>';
+ const named=(x,y,q,color)=>{
+  const [first,second]=messageNames[q].split(' ');
+  return '<g transform="translate('+x+' '+y+')"><rect x="-48" y="-19" width="96" height="38" rx="3" fill="'+color+'"/><text text-anchor="middle" fill="white" font-weight="600" font-size="13" y="'+(second?-2:5)+'">'+first+(second?'<tspan x="0" dy="15">'+second+'</tspan>':'')+'</text></g>'
+ };
+ const join=(x,y,q,show)=>show?named(x,y,q,'#264dd9'):'<circle cx="'+x+'" cy="'+y+'" r="7" fill="'+(after&&y===lowerY?'#087759':'#96a8c3')+'"/>';
+ const lower=matrix[3][0],upper=matrix[1][lower>>2];
+ const leaves=step==null?['A','B','C']:[1,3,0];
+ $(id).innerHTML=edge(root,top,after?270:70,144)+edge(root,top,fork,lowerY)+edge(fork,lowerY,after?70:170,144)+edge(fork,lowerY,after?170:270,144)+
+  join(root,top,upper>>2,step===2)+join(fork,lowerY,lower>>2,step>=1)+leaves.map((label,i)=>(step==null?node:named)(70+100*i,144,label,i===2?'#b4452c':'#087759')).join('');
+ $(id).setAttribute('aria-label',(after?'A and B paired beside C':'A beside the pair B and C')+(step==null?'':'. Right-facing leaf, left-facing leaf, closed'+(step>=1?', right join sends left-facing branch':'')+(step===2?', root sends closed':'')))
+}
+function showTurn(){
+ littleTree('littleTurn',turned);
+ $('turnNote').textContent=turned?'(A B) C  ·  Two pieces. A and B share a branch.':'A (B C)  ·  Three separate pieces.';
+ $('turnOnce').textContent=turned?'Undo rotation':'Rotate the fork'
+}
+function showSum(){
+ littleTree('littleSum',false,lesson);
+ $('sumNote').textContent=['A faces right, B faces left and C is closed. Each starts at 0.','The parent of B and C sends Left-facing branch. It adds 0, so the subtotal stays 0.','The root sends Closed and adds 1. We need one turn.'][lesson];
+ $('passUp').textContent=['Join B and C','Join A with (B C)','Start again'][lesson]
+}
+let smallFrame=0;
+$('turnOnce').onclick=()=>{
+ cancelAnimationFrame(smallFrame);
+ turned=!turned;showTurn();
+ if(reducedMotion.matches)return;
+ const start=performance.now();
+ function turnFork(time){
+  const t=Math.min(1,Math.max(0,(time-start)/660)),p=t*t*(3-2*t),amount=turned?p:1-p;
+  littleTree('littleTurn',amount>=.5,null,amount);
+  if(t<1)smallFrame=requestAnimationFrame(turnFork)
+ }
+ turnFork(start);rise($('turnNote'),340)
+};
+$('passUp').onclick=()=>{
+ lesson=(lesson+1)%3;showSum();
+ if(reducedMotion.matches)return;
+ const svg=$('littleSum');
+ if(lesson){
+  const paths=[...svg.querySelectorAll('path')];
+  sendMessage(lesson===1?paths.slice(2):paths.slice(0,2));
+  rise(svg.children[lesson===1?5:4],340)
+ }else rise(svg);
+ rise($('sumNote'),230)
+};
+showTurn();showSum();
+$('raw').textContent=original;
+let edgeGroup=1;
+const options=families.map((_,g)=>{
+ const button=document.createElement('button');
+ button.textContent=(g&2?'◆':'○')+' '+(g&1?'◆':'○');
+ button.setAttribute('aria-label','Left '+(g&2?'active':'passive')+', right '+(g&1?'active':'passive'));
+ button.onclick=()=>showEdges(g);
+ $('edgeOptions').append(button);
+ return button
+});
+function showEdges(next=edgeGroup){
+ const changed=edgeGroup^next;
+ edgeGroup=next;
+ for(const [id,bit] of [['leftEdge',2],['rightEdge',1]]){
+  const active=!!(edgeGroup&bit);
+  $(id).setAttribute('aria-pressed',active);
+  $(id).innerHTML=(bit===2?'Left':'Right')+'<b>'+(active?'◆':'○')+'</b>'+(active?'Active':'Passive');
+  $(id).onclick=()=>showEdges(edgeGroup^bit);
+  if(changed&bit)pulse($(id).querySelector('b'))
+ }
+ $('edgeNote').textContent=['Closed. Neither edge can connect to a neighbor.','Right-facing. Only the right edge can connect.','Left-facing. Only the left edge can connect.','Two-sided. Both edges can connect to neighbors.'][edgeGroup];
+ options.forEach((button,g)=>button.setAttribute('aria-pressed',g===edgeGroup));
+ if(changed)rise($('edgeNote'))
+}
+showEdges();
+function diagram({f,part,cost},name='q'+part.q,showCost=true){
+ const step=300/f.leaves.length,dy=115/f.root.height;
+ const x=v=>15+(v.l+v.r)*step/2,y=v=>137-v.height*dy;
+ let lines='',dots='';
+ for(const v of f.nodes){
+  const inside=v.l>=part.l&&v.r<=part.r;
+  if(!v.tag)for(const child of [v.a,v.b]){
+   lines+='<path d="M'+x(v)+' '+y(v)+' Q'+x(child)+' '+y(v)+' '+x(child)+' '+y(child)+'" fill="none" stroke="'+(inside?'#264dd9':'#9aaac3')+'" stroke-width="2"/>';
+  }
+  dots+=v.tag==='D'?'<rect x="'+(x(v)-6)+'" y="131" width="12" height="12" rx="2" fill="#b4452c"/>':'<circle cx="'+x(v)+'" cy="'+y(v)+'" r="'+(v.tag?7:4.5)+'" fill="'+(v.tag?'#087759':inside?'#264dd9':'#8190a8')+'"/>'
+ }
+ const start=15+part.l*step,top=y(part)-11;
+ return '<div class="sample"><svg viewBox="0 0 330 157" role="img" aria-label="Tree with '+name+' highlighted'+(showCost?', '+cost+' rotations':'')+'"><rect x="'+(start+1)+'" y="'+top+'" width="'+((part.r-part.l)*step-2)+'" height="'+(150-top)+'" rx="3" fill="#edf2ff" stroke="#264dd9" stroke-dasharray="4 3"/>'+lines+dots+'</svg>'+(showCost?'<b>'+name+' · '+cost+(cost===1?' turn':' turns')+'</b>':'')+'</div>'
+}
+// The names describe representative messages. Several raw messages can
+// have identical effects on all future joins after a score adjustment.
+const roles=['Neutral','Offer','Exchange','Pending'];
+const interactionIds=[[6,9,10,null],[7,11,13,17],[8,12,14,18],[null,15,16,null]];
+const basics=[
+ 'Both gaps are passive. The label can describe a leaf or a whole branch.',
+ 'A single leaf can connect to its right neighbor.',
+ 'Only the right edge is active. A passive gap lies inside the branch.',
+ 'A single leaf can connect to its left neighbor.',
+ 'Only the left edge is active. A passive gap lies inside the branch.',
+ 'Both edges are active. A single leaf has no gap inside it.'
+];
+const roleText=['has level 0','has level 1','has level 2','has level 2 and retains the opposite level when extended'];
+let shortLabels=false;
+const chosen=[1,6];
+function nameCell(q){
+ return '<button data-message="'+q+'" aria-pressed="false">'+messageNames[q]+'<span></span></button>'
+}
+$('simpleNames').innerHTML=basics.map((_,i)=>nameCell(i)).join('');
+$('interactions').insertAdjacentHTML('beforeend',
+ '<thead><tr><th scope="col">Left ↓<br>Right →</th>'+roles.map(role=>'<th scope="col">'+role+'</th>').join('')+'</tr></thead><tbody>'+
+ interactionIds.map((row,i)=>'<tr><th scope="row">'+roles[i]+'</th>'+row.map(q=>'<td>'+(q===null?'—':nameCell(q))+'</td>').join('')+'</tr>').join('')+'</tbody>');
+function selectName(q,animate=true){
+ const group=q<6?0:1,place=$(group?'nameExample':'simpleExample');
+ chosen[group]=q;
+ const family=families.findIndex(ids=>ids.includes(q));
+ const example=probe(q,q===0?'(XD)':probes[family][0]);
+ let note=basics[q];
+ if(group){
+  const i=interactionIds.findIndex(row=>row.includes(q)),j=interactionIds[i].indexOf(q);
+  note='The left side '+roleText[i]+'. The right side '+roleText[j]+'.'
+ }
+ for(const button of $(group?'interactions':'simpleNames').querySelectorAll('button')){
+  button.setAttribute('aria-pressed',Number(button.dataset.message)===q)
+ }
+ const title=messageNames[q]+(shortLabels?' · q'+q:'');
+ place.innerHTML=diagram(example,title,false)+'<div><strong>'+title+'</strong><p>'+note+'</p></div>';
+ if(animate)rise(place.firstElementChild)
+}
+for(const button of document.querySelectorAll('[data-message]'))button.onclick=()=>selectName(Number(button.dataset.message));
+chosen.forEach(q=>selectName(q,false));
+$('revealNames').onclick=()=>{
+ shortLabels=!shortLabels;
+ $('revealNames').setAttribute('aria-pressed',shortLabels);
+ $('revealNames').textContent=shortLabels?'Hide short labels':'Show short labels in the table';
+ for(const button of document.querySelectorAll('[data-message]')){
+  const code=button.querySelector('span');
+  code.textContent=shortLabels?'q'+button.dataset.message:'';
+  if(shortLabels)rise(code)
+ }
+ chosen.forEach(q=>selectName(q,false));
+ if(shortLabels)$('simpleNames').scrollIntoView({block:'start',behavior:reducedMotion.matches?'instant':'smooth'})
+};
+const signed=n=>n>0?'+'+n:String(n);
+let swapStep=0,predictSame=true;
+const turns=n=>n+(n===1?' turn':' turns');
+function showSwap(){
+ const pair=pairs[+$('pairChoice').value],[a,b]=pair,[first,second]=comparePair(pair);
+ const test=swapStep<2?first:second;
+ const names=a===1||a===3?['Beside a pair','One fork deeper']:['The original setting','A different setting'];
+ const rule=first.delta>0?'adds '+turns(first.delta):first.delta<0?'saves '+turns(-first.delta):'leaves the total unchanged';
+ const prediction=second.x.cost+first.delta;
+ $('swapSetting').textContent=names[swapStep<2?0:1];
+ $('examples').innerHTML=diagram(test.x)+(swapStep%2?diagram(test.y):'');
+ $('different').hidden=swapStep!==1;
+ $('swapBack').hidden=swapStep===0;
+ $('trySwap').textContent=['Swap branches','Always '+signed(first.delta),'Test the prediction','Try again'][swapStep];
+ const verdict=$('verdict');
+ if(swapStep===0){
+  verdict.innerHTML='This tree needs <strong>'+turns(first.x.cost)+'</strong>. What happens if you replace the outlined q'+a+' branch with q'+b+' and leave everything else alone?'
+ }else if(swapStep===1){
+  verdict.innerHTML='The minimum went from '+first.x.cost+' to '+turns(first.y.cost)+'. Here the swap <strong>'+rule+'</strong>. Would you expect the same change wherever we put these branches?'
+ }else if(swapStep===2){
+  verdict.innerHTML=(a===1||a===3?'The outlined branch now sits one fork deeper. ':'The surrounding branches have changed. ')+
+   'The minimum starts at '+turns(second.x.cost)+'. '+(predictSame?'Your prediction':'The fixed-cost prediction')+' is <strong>'+second.x.cost+' '+(first.delta<0?'−':'+')+' '+Math.abs(first.delta)+' = '+turns(prediction)+'</strong>. Let’s make exactly the same swap.'
+ }else{
+  verdict.innerHTML='The minimum is <strong>'+turns(second.y.cost)+'</strong>. The swap cost <strong>'+signed(first.delta)+'</strong> before and <strong>'+signed(second.delta)+'</strong> here. With one shared label, the forks above would add identical charges, so the difference would stay fixed. That’s why q'+a+' and q'+b+' need distinct labels.'
+ }
+}
+$('pairChoice').innerHTML=pairs.map(([a,b],i)=>'<option value="'+i+'">q'+a+' → q'+b+'</option>').join('');
+function swapTo(step){
+ const before=$('examples').firstElementChild.getBoundingClientRect();
+ swapStep=step;
+ showSwap();
+ const original=$('examples').firstElementChild;
+ if(step%2&&!reducedMotion.matches){
+  const after=original.getBoundingClientRect();
+  original.animate([{translate:(before.left+before.width/2-after.left-after.width/2)+'px 0'},{translate:'0 0'}],motion(340))
+ }
+ rise($('examples').lastElementChild,step%2?160:0);
+ rise($('verdict'),180)
+}
+$('pairChoice').onchange=()=>swapTo(0);
+$('trySwap').onclick=()=>{if(swapStep===1)predictSame=true;swapTo((swapStep+1)%4)};
+$('different').onclick=()=>{predictSame=false;swapTo(2);$('trySwap').focus({preventScroll:true})};
+$('swapBack').onclick=()=>swapTo(swapStep-1);
+showSwap();
+// An equal label would force equal changes relative to the first context.
+// The singleton q5 is already separate at tree 2. Later probes would contract it.
+const costs=families[3].map(q=>probes[3].slice(0,q===5?2:8).map(c=>probe(q,c).cost));
+let round=1;
+function showContext(context){
+ // X occupies one terminal slot here. Draw the actual surrounding forks.
+ const tree=evaluate(parse(context.replace('X','C')),[]);
+ const hole=context.split('X')[0].replace(/[()]/g,'').length;
+ const x=v=>12+96*(v.l+v.r)/tree.leaves.length,y=v=>116-100*v.height/tree.root.height;
+ const draw=tree.nodes.map(v=>{
+   if(v.tag&&v.l===hole)return '<rect x="'+(x(v)-12)+'" y="104" width="24" height="24" rx="3" fill="#264dd9"/><text x="'+x(v)+'" y="121" text-anchor="middle" font-size="14" fill="white">X</text>';
+   if(v.tag==='D')return '<rect x="'+(x(v)-6)+'" y="110" width="12" height="12" rx="2" fill="#b4452c"/>';
+   return '<circle cx="'+x(v)+'" cy="'+y(v)+'" r="5" fill="'+(v.tag?'#087759':'#8092b2')+'"/>'
+ }).join('');
+ const lines=tree.nodes.filter(v=>!v.tag).map(v=>[v.a,v.b].map(c=>'<path d="M'+x(v)+' '+y(v)+' Q'+x(c)+' '+y(v)+' '+x(c)+' '+y(c)+'" fill="none" stroke="#9baccc" stroke-width="2"/>').join('')).join('');
+ $('surround').innerHTML='<svg viewBox="0 0 216 136" role="img" aria-label="Surrounding tree '+context+' with a slot at X">'+lines+draw+'</svg>';
+ $('roundGuide').textContent=round===1?'Record the minimum turns for each branch here. This is the baseline.':'Compare each result here with the same branch in tree 1. A different change in cost forces a different label.'
+}
+const trackedPairs=pairs.filter(([,,g])=>g===3).map(([a,b])=>{
+ const dot=document.createElement('i');
+ $('pairDots').append(dot);
+ const x=costs[a-5],y=costs[b-5];
+ const first=x.findIndex((v,i)=>v-x[0]!==y[i]-y[0]);
+ dot.title='q'+a+' and q'+b+' separate in tree '+(first+1);
+ return {dot,first}
+});
+function splitGroups(){
+ let apart=0;
+ for(const {dot,first} of trackedPairs){
+  const separated=first>=0&&first<round;
+  dot.classList.toggle('apart',separated);
+  if(separated)apart++
+ }
+ $('pairTotal').textContent=apart+' of '+trackedPairs.length+' pairs separated';
+ const before=[...$('clusters').querySelectorAll('span')].map(el=>el.getBoundingClientRect());
+ showContext(probes[3][round-1]);
+ const groups=new Map();
+ costs.forEach((row,i)=>{
+   const key=row.slice(0,round).map(n=>n-row[0]).join(',');
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(i)
+ });
+ $('round').textContent='Tree '+round+' of 8 · '+groups.size+(groups.size===1?' group':' groups');
+ $('clusters').innerHTML=[...groups.values()].map(group=>'<div>'+group.map(i=>{
+   const row=costs[i],change=row[round-1]-row[0];
+   return '<span>q'+(5+i)+'<b>'+(round===1?row[0]:row.length<round?'—':signed(change))+'</b></span>'
+ }).join('')+'</div>').join('');
+ $('roundNote').textContent=round===1?'The numbers are starting costs in turns. Different starting costs alone tell us nothing about which labels must differ.':
+ round===2?'Each number shows the change from tree 1. The changes are +3, +4 and +5, forcing three groups. The single leaf q5 is already on its own.':
+ round===8?'All 14 branches now differ. Even if two show the same number here, an earlier tree separated them.':
+ 'The numbers show changes from tree 1. Keep earlier splits. The dash means q5 would merge with its neighbor here, so we leave it out.';
+ $('split').textContent=round===8?'Start again':'Try tree '+(round+1);
+ $('rewind').disabled=round===1;
+ if(before.length&&!reducedMotion.matches){
+  rise($('surround'));
+  [...$('clusters').querySelectorAll('span')].forEach((el,i)=>{
+   const dest=el.getBoundingClientRect(),x=before[i].left-dest.left,y=before[i].top-dest.top;
+   el.animate([{translate:x+'px '+y+'px'},{translate:'0 0'}],motion(500))
+  })
+ }
+}
+$('split').onclick=()=>{round=round%8+1;splitGroups()};
+$('rewind').onclick=()=>{if(round>1)round--;splitGroups()};
+splitGroups();
+function setupComparison(){
+ const buttons=[$('mergeOne'),$('mergeEqual')];
+ function draw(){
+  const flags=buttons.map(b=>b.getAttribute('aria-pressed')==='true');
+  const m=machine(...flags),values=m.run(sample),large=m.run(base);
+  const x=n=>50*(n.l+n.r),y=n=>n.tag?143:143-41*n.height;
+  let html='';
+  for(const n of sample.nodes)if(!n.tag)for(const child of [n.a,n.b])
+   html+='<path d="M'+x(n)+' '+y(n)+' L'+x(child)+' '+y(child)+'" stroke="#98a3b4" stroke-width="1.4"/>';
+  for(const n of sample.nodes){
+   const {out,fee}=values[n.id],color=(out==='s1'||out==='s3')?'var(--blue)':'var(--ink)';
+   html+='<g transform="translate('+x(n)+' '+y(n)+')"><rect x="-17" y="-12" width="34" height="24" fill="white"/><text y="5" fill="'+color+'">'+out+'</text>'+
+   (n.tag?'<text y="36" fill="var(--muted)">'+(n.clean?'Match':'Clash')+'</text>':'<text x="29" y="5" fill="var(--green)">+'+fee+'</text>')+'</g>'
+  }
+  for(let i=0;i<=4;i++)html+='<text x="'+(10+95*i)+'" y="148" fill="var(--blue)">'+(i===1||i===2?'◆':'◇')+'</text>';
+  $('mergeTree').innerHTML=html;
+  $('mergeTree').setAttribute('aria-label',sample.nodes.map(n=>(n.tag?(n.clean?'Match':'Clash'):'Join adding '+n.fee)+' sends '+values[n.id].out).join('. '));
+  $('mergeStats').innerHTML='<strong>'+m.size+' labels</strong><span>4 leaves · '+values.at(-1).cost+' turns</span><span>24 leaves · '+large.at(-1).cost+' turns</span>';
+  $('mergeNote').textContent=flags.every(Boolean)?compareTrees(m):flags[0]?'Both one-sided leaves send s1. Which side was active?':flags[1]?'Both and neither now send s3. Can you tell them apart from s3 alone?':'Green numbers show charges. Click a pair to merge it or undo.';
+  for(const el of $('mergeTree').querySelectorAll('g'))rise(el);
+ }
+ buttons.forEach(b=>b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');draw()});
+ function compareTrees(m){
+  let trees=0;
+  families.forEach((group,k)=>group.forEach(q=>{
+   for(const context of probes[k].slice(0,q===5?2:8)){
+    m.run(probe(q,context).f);trees++
+   }
+  }));
+  return 'All '+m.checked+' allowed joins agree. The charges match at every node across '+trees+' witness substitutions.'
+ }
+ draw()
+}
+setupComparison();
+
+if(new Set(base.nodes.map(n=>n.q)).size!==19||frames.at(-1).root.pieces!==24-gaps.filter(Boolean).length)throw Error('Invalid witness');
+let mode=0,pos=0,selected=null,fit=false;
+const graph=$('graph'),view=$('viewport');
+const range=n=>n.tag?'Leaf '+(n.l+1):'Leaves '+(n.l+1)+'–'+n.r;
+const desc=q=>['Both outside gaps are passive. The total carries the remaining contribution.','Only the right edge is active. There is no passive gap inside.','The right edge is active and a passive gap lies inside.','Only the left edge is active. There is no passive gap inside.','The left edge is active and a passive gap lies inside.','Both edges are active, with no passive gap inside.'][q]||'Both edges are active. The label records how they interact across a passive gap.';
+const chip=leaf=>leaf==='C'?'<span class="chip"><i class="dot"></i>Match</span>':'<span class="chip clash"><i class="dot red"></i>Clash</span>';
+const stat=(k,v)=>'<div class="statline"><span>'+k+'</span><b>'+v+'</b></div>';
+const formula=(v,note)=>'<div class="formula"><strong>'+v+'</strong><small>'+note+'</small></div>';
+function brief(h,txt){
+ return '<div class="story"><h2>'+h+'</h2><p>'+txt+'</p></div>'
+}
+function triplet(index){
+ const mv=moves[index],node=frames[index].byPath[mv.slice(0,-1)],openLeft=mv.endsWith('0');
+ const blocks=openLeft?[node.a.a,node.a.b,node.b]:[node.a,node.b.a,node.b.b];
+ return {node,openLeft,blocks,child:openLeft?node.a:node.b}
+}
+function detail(n,f){
+ if(mode===2&&pos===-1)return brief('Count from the leaves up','Each node sends a label and adds its charge. The root’s total will tell us how many rotations we need.')+formula('47 nodes','24 leaves and 23 joins')+stat('Messages sent',0)+stat('Labels seen',0)+stat('Running sum',0);
+ if(mode===3&&pos===0)return brief('Turn the highlighted fork','Follow A, B and C. Each turn preserves their order and reduces the remaining distance by one.')+formula('30 rotations','From 24 pieces to 12')+stat('Turns remaining',30)+stat('Separate pieces',24)+stat('Refresh checks',47);
+ if(mode===0&&!n)return brief('Explore the tree','Use the arrows to step through the tree, or drag the timeline to any point. Select a node to inspect it.')+formula('24 leaves','Smallest example with all 19 states')+stat('States used',19)+stat('Messages',47)+stat('Minimum turns',30);
+ if(mode===1){
+  const k=pos,active=gaps.slice(0,k+1).filter(Boolean).length;
+  return brief(!k?'Read left to right':gaps[k]?'An active gap':'A passive gap',!k?'Scan the 23 gaps from left to right. Mark each gap between two matches with a blue diamond.':'Leaves '+k+' and '+(k+1)+(gaps[k]?' both match. Their shared gap must end up inside a matching branch.':' include a clash, so the gap between them stays open.'))+
+  (k?formula(chip(word[k-1])+(gaps[k]?'◆':'○')+chip(word[k]),'Gap '+k+' of 23'):formula('○ · · · ○','Outside gaps are passive'))+stat('Active gaps',active)+stat('Passive gaps',k-active)+stat('Pieces after closing',24-active)
+ }
+ if(mode===3){
+  const done=pos===30,k=done?29:pos;
+  const {node,blocks,openLeft}=triplet(k),target=frames[k+1].root;
+  return brief(done?'Optimal in 30 turns':(target.pieces<f.root.pieces?'Merge two matches':'Make room for a merge'),done?'Six matching groups and six clashes remain. No turn can reduce the count further.':'Turn the blue edge. '+(target.pieces<f.root.pieces?'This turn closes one gap.':'The piece count stays the same with one fewer turn left.'))+
+  (done?formula('12 pieces','6 matching groups + 6 clashes'):formula(openLeft?'((A B) C) → (A (B C))':'(A (B C)) → ((A B) C)',blocks.map((v,i)=>'ABC'[i]+' = '+(v.tag?v.r:(v.l+1)+'–'+v.r)).join(' · ')))+
+  stat('Turns remaining',f.root.cost)+stat('Separate pieces',f.root.pieces+' / 24')+stat('Refresh checks',2*f.root.pieces-1)
+ }
+ return brief(range(n),n.tag?(n.clean?'This leaf matches. ':'This leaf is a clash. ')+'Its two gaps determine the label.':n===f.root?'Both totals agree at the root. The shortest solution takes 30 rotations.':desc(n.q))+
+ formula(n.tag?(gaps[n.l]?'◆':'○')+' &nbsp;q'+n.q+'&nbsp; '+(gaps[n.r]?'◆':'○'):'⟨q'+n.a.q+', q'+n.b.q+'⟩ → q'+n.q,n.tag?'◆ active &nbsp; ○ passive':n.a.cost+' + '+n.b.cost+' + '+n.fee+' local = '+n.cost)+
+ stat('Local charge','+'+n.fee)+stat('Subtree total',n.cost)+stat('Running sum',n.sum)
+}
+const ink='#243657',blue='#264dd9',muted='#8594aa',green='#087759',red='#b4452c';
+const middle=n=>38+(n.l+n.r-1)*19;
+const gx=i=>19+i*38;
+// Animate the same fork (identified by its in-order gap) in both layouts.
+function curve({x,y},pt){
+ const reach=Math.min((pt.y-y)*.52,24);
+ return 'M'+x+' '+y+' C'+(x+(pt.x-x)*.48)+' '+(y+reach)+' '+pt.x+' '+(y+reach*.65)+' '+pt.x+' '+pt.y
+}
+function layout(f){
+ return new Map(f.nodes.map(v=>[v.key,{x:middle(v),y:420-v.height*(390/f.root.height)}]))
+}
+let lastStep=null,rotationFrame=0;
+function rotateScene(oldTree,from,to){
+ const start=layout(from),end=layout(to),points=new Map();
+ // Carry the three highlighted blocks through the turn before showing the next fork.
+ const nodes=[],edges=[];
+ for(const [layer,old] of [[oldTree,true],[graph,false]]){
+  for(const node of layer.querySelectorAll('g[data-key]:not(.mark)')){
+   nodes.push([node,node.dataset.key,old]);
+   if(old)node.removeAttribute('data-key')
+  }
+  for(const edge of layer.querySelectorAll('[data-edge]')){
+   edges.push([edge,...edge.dataset.edge.split('-'),old]);
+   if(old)edge.removeAttribute('data-edge')
+  }
+ }
+ oldTree.setAttribute('aria-hidden','true');
+ oldTree.style.pointerEvents='none';
+ graph.insertBefore(oldTree,graph.querySelector('[data-key]'));
+ const begin=performance.now();
+ function tick(time){
+  const t=Math.min(1,Math.max(0,(time-begin)/840));
+  const ease=u=>u*u*(3-2*u);
+  const phase=(a,b)=>ease(Math.min(1,Math.max(0,(t-a)/(b-a))));
+  const move=phase(.04,.78),rewire=phase(.32,.57),relabel=to.root.cost<from.root.cost?phase(.74,1):phase(0,.22);
+  for(const [key,a] of start){
+   const b=end.get(key);
+   points.set(key,{x:a.x+(b.x-a.x)*move,y:a.y+(b.y-a.y)*move})
+  }
+  for(const [edge,a,b,old] of edges){
+   edge.setAttribute('d',curve(points.get(a),points.get(b)));
+   edge.style.opacity=old?1-rewire:rewire
+  }
+  for(const [node,key,old] of nodes){
+   const p=points.get(key);
+   node.setAttribute('transform','translate('+p.x+' '+p.y+')');
+   node.style.opacity=old?1-relabel:relabel
+  }
+  if(t<1)rotationFrame=requestAnimationFrame(tick);
+  else{oldTree.remove();rotationFrame=0}
+ }
+ tick(begin)
+}
+function sendMessage(paths,reverse=false){
+ for(const path of paths){
+  const line=path.cloneNode(false);
+  line.removeAttribute('data-edge');
+  line.setAttribute('stroke',blue);
+  line.setAttribute('stroke-width','3.5');
+  line.setAttribute('stroke-linecap','round');
+  line.setAttribute('pathLength','1');
+  line.setAttribute('stroke-dasharray','.32 1');
+  line.style.pointerEvents='none';
+  path.after(line);
+  const travel=line.animate([{strokeDashoffset:'-1'},{strokeDashoffset:'.32'}],
+   {duration:475,easing:'ease-in-out',direction:reverse?'reverse':'normal'});
+  travel.onfinish=()=>line.remove()
+ }
+}
+function animateStep(previous,node){
+ const back=cursor()<previous;
+ const focus=graph.querySelector('.gapFocus');
+ if(focus){
+  const dx=Math.abs(cursor()-previous)===1&&previous>1?(back?38:-38):0;
+  focus.animate([{transform:'translateX('+dx+'px)',opacity:dx?1:0},{transform:'translateX(0)',opacity:1}],motion(350));
+  const dot=graph.querySelector('[data-gap="'+pos+'"] .gem');
+  pulse(dot,220)
+ }
+ if(node){
+  const moving=mode===2&&back&&previous<=72?base.nodes[previous-26]:node;
+  if(moving.a)sendMessage(graph.querySelectorAll('[data-edge^="'+moving.key+'-"]'),back);
+  const delay=moving.a?320:0;
+  const label=graph.querySelector('[data-key="'+node.key+'"]');
+  pulse(label.querySelector('.face'),delay);
+  rise(label.querySelector('text'),delay);
+  pulse($('pills').children[node.q],delay)
+ }
+ if(!node&&!focus)rise(graph);
+}
+function draw(f,n,autofocus=false){
+ const rot=mode===3,gapMode=mode===1,messaging=mode===2;
+ const next=rot&&pos<30?triplet(pos):null;
+ let paths='',nodes='',marks='',blocks='';
+ const highlight=next?next.node:n;
+ const hs=next?[next.node,next.child]:n?[n,n.a,n.b]:[];
+ const reached=v=>gapMode?!!v.tag:!messaging||v.id<=pos;
+ const visible=v=>!rot&&!gapMode;
+ const numbered=v=>gapMode?pos>0&&(v.r===pos||v.r===pos+1):
+  (next?.blocks??(n?[n]:[])).some(block=>v.l===block.l||v.r===block.r);
+ const coords=layout(f);
+ const previous=lastStep,k=cursor();
+ const animate=previous!==null&&previous!==k&&!scrubbing&&!reducedMotion.matches;
+ const turning=animate&&rot&&previous>=73&&Math.abs(previous-k)===1;
+ lastStep=k;
+ cancelAnimationFrame(rotationFrame);rotationFrame=0;
+ graph.querySelector('.outgoing')?.remove();
+ graph.getAnimations().forEach(a=>a.cancel());
+ const oldTree=turning?document.createElementNS(graph.namespaceURI,'g'):null;
+ if(oldTree){
+  oldTree.setAttribute('class','outgoing');
+  oldTree.append(...graph.querySelectorAll('[data-edge],g[data-key]:not(.mark)'))
+ }
+ const hit=graph.contains(document.activeElement)?document.activeElement.getAttribute('data-key'):null;
+ for(const v of f.nodes){
+  const {x,y}=coords.get(v.key),on=hs.includes(v),main=highlight===v,paid=reached(v);
+  const inspect=mode===0||mode===2;
+  if(!v.tag){
+    for(const w of [v.a,v.b]){
+      const hot=main&&hs.includes(w);
+      const d=curve(coords.get(v.key),coords.get(w.key));
+      paths+='<path data-edge="'+v.key+'-'+w.key+'" d="'+d+'" fill="none" stroke="'+(hot?blue:rot&&v.clean?green:!paid||gapMode?'#d7dfe9':'#98accb')+'" stroke-width="'+(hot?3:rot&&v.clean?2.6:1.5)+'"/>';
+    }
+  }
+  let fill=v.tag?(v.clean?green:red):main?blue:rot&&v.clean?'#def3e9':on?'#dce5ff':paid?'#f0f4fc':'#f6f8fb';
+  let stroke=v.tag?fill:main||on?blue:rot&&v.clean?green:paid?'#d7e0f1':'#c2cbd9';
+  let label=v.tag?(visible()&&paid?'q'+v.q:(v.clean?'✓':'×')):(visible()&&paid?'q'+v.q:rot&&v.clean?'✓':'');
+  if(rot&&next?.blocks.includes(v)){label='ABC'[next.blocks.indexOf(v)];fill=blue;stroke=blue}
+  const w=v.tag?31:label?(rot?24:43):rot?15:11,h=v.tag?30:label?(rot?22:25):w;
+  const tone=v.tag||fill===blue?'white':rot&&v.clean?green:paid?'#25416c':muted;
+  const title=range(v)+(inspect?', q'+v.q+', local '+v.fee+', subtotal '+v.cost:v.tag?v.clean?', match':', clash':'');
+  nodes+='<g data-key="'+v.key+'" transform="translate('+x+' '+y+')" '+(inspect?'class="node" role="button" tabindex="0" data-id="'+v.id+'" aria-label="'+title+'"':'')+'><title>'+title+'</title>'+
+   (main||on&&v.tag?'<rect x="'+(-w/2-4)+'" y="'+(-h/2-4)+'" width="'+(w+8)+'" height="'+(h+8)+'" rx="'+(v.tag?12:4)+'" fill="#dbe4ff" stroke="'+blue+'" stroke-width="1.5"/>':'')+
+   '<rect class="face" x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="'+(v.tag?(v.clean?16:3):3)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(on?2:1.25)+'"/>'+
+   '<text y=".34em" font-size="'+(v.tag?13:15)+'" font-weight="600" fill="'+tone+'" text-anchor="middle">'+label+'</text>'+
+   (v.tag&&numbered(v)?'<text y="38" font-size="12" text-anchor="middle" fill="#5f6d85">'+v.r+'</text>':'')+'</g>';
+ }
+ for(let i=0;i<=24;i++){
+   const active=gaps[i],focus=gapMode&&pos===i&&i>0,closed=rot&&f.nodes.some(v=>v.clean&&v.l<i&&v.r>i);
+   const x=gx(i),y=440,show=!gapMode||i<=pos||i===24;
+   if(focus)blocks+='<rect class="gapFocus" x="'+(x-37)+'" y="397" width="74" height="68" rx="3" fill="#dfe7ff" stroke="'+blue+'"/>';
+   marks+='<g class="mark" data-gap="'+i+'" data-key="m'+i+'" transform="translate('+x+' '+y+')" '+(gapMode&&i>0&&i<24?'role="button" tabindex="0" aria-label="Inspect gap '+i+'"':'style="pointer-events:none"')+'>'+
+    '<rect x="-14" y="-25" width="28" height="46" fill="transparent"/>'+
+    (show&&active?'<rect class="gem" x="-4" y="-4" width="8" height="8" rx="1" transform="rotate(45)" fill="'+(closed?green:blue)+'"/>':'<circle class="gem" r="'+(focus?5:3)+'" stroke="'+(show?'#8795a9':'#d3dce7')+'" fill="white"/>')+'</g>'
+ }
+ graph.innerHTML=blocks+paths+nodes+marks;
+ graph.classList.toggle('overview',mode===0&&!n);
+ if(hit)graph.querySelector('[data-key="'+hit+'"]')?.focus({preventScroll:true});
+ if(turning){
+  const before=frames[previous-73];
+  rotateScene(oldTree,before,f);
+  if(before.root.pieces!==f.root.pieces){
+   const {blocks,openLeft}=triplet(Math.min(previous,k)-73);
+   const gap=blocks[openLeft?1:0].r;
+   pulse(graph.querySelector('[data-key="m'+gap+'"] .gem'),500)
+  }
+ }
+ else if(animate)animateStep(previous,n);
+ if(autofocus&&!fit){
+   const x=gapMode?gx(pos):highlight?middle(highlight):475;
+   const target=x*graph.clientWidth/950;
+   if(target<view.scrollLeft+55||target>view.scrollLeft+view.clientWidth-55||!highlight&&!gapMode)
+     view.scrollLeft=target-view.clientWidth/2
+ }
+}
+function render(center=true){
+ for(const button of $('pills').children)for(const anim of button.getAnimations())anim.cancel();
+ const changing=lastStep!==null&&lastStep!==cursor()&&!scrubbing&&!reducedMotion.matches;
+ const metricsBefore=[...$('metrics').children].map(el=>el.textContent);
+ const f=mode===3?frames[pos]:base;
+ const n=mode===2?base.nodes[pos]:mode===0?selected:null;
+ $('gapLegend').hidden=mode===0&&!n;
+ const panel=$('detail');
+ panel.innerHTML=detail(n,f);
+ $('metrics').replaceChildren(...panel.querySelectorAll('.formula,.statline'));
+ updateTrack();
+ if(changing){
+  const delay=mode===3&&lastStep>=73&&Math.abs(cursor()-lastStep)===1?480:mode===2&&n?.a?300:100;
+  [...$('metrics').children].forEach((row,i)=>{
+   if(row.textContent!==metricsBefore[i])rise(row.querySelector('b')||row,delay)
+  });
+  for(const line of panel.firstElementChild.children)rise(line)
+ }
+ const seen=new Set((mode===2?base.nodes.slice(0,pos+1):base.nodes).map(v=>v.q));
+ [...$('pills').children].forEach((el,q)=>{el.classList.toggle('unseen',!seen.has(q));el.setAttribute('aria-pressed',n?.q===q)});
+ if(n){
+   const rail=$('pills').parentElement,button=$('pills').children[n.q];
+   const offset=button.getBoundingClientRect().left-rail.getBoundingClientRect().left;
+   if(offset<0||offset+button.offsetWidth>rail.clientWidth)rail.scrollLeft+=offset-(rail.clientWidth-button.offsetWidth)/2
+ }else if(mode===0||mode===2) $('pills').parentElement.scrollLeft=0;
+ draw(f,n,center);resize()
+}
+function resize(){ $('fit').hidden=!fit&&view.scrollWidth<=view.clientWidth+1 }
+// The introductory stops share the same cursor as all 100 small steps.
+const milestones=[[0,'Overview'],[1,'Gaps'],[25,'Messages'],[73,'Rotations'],[103,'Done']];
+const endStep=103;
+const cursor=()=>[0,1,26,73][mode]+pos;
+const locationOnTrack=k=>100*k/endStep+'%';
+const chapters=milestones.slice(1);
+const progress=$('progress');
+$('track').innerHTML=Array.from({length:endStep+1},(_,k)=>'<i class="'+(milestones.some(([at])=>at===k)?'major':'')+'" style="left:'+locationOnTrack(k)+'"></i>').join('');
+$('chapters').innerHTML=chapters.map(([at,label])=>'<button style="left:'+locationOnTrack(at)+'" data-at="'+at+'">'+label+'</button>').join('');
+for(const btn of $('chapters').children)btn.onclick=()=>seek(+btn.dataset.at);
+function updateTrack(){
+ const k=cursor(),at=milestones.find(([start])=>start===k);
+ const text=at?at[1]:mode===1?'Gap '+pos+' / 23':mode===2?'Node '+(pos+1)+' / 47':'Turn '+pos+' / 30';
+ progress.setAttribute('aria-valuenow',k);
+ progress.setAttribute('aria-valuetext',text);
+ progress.style.setProperty('--at',locationOnTrack(k));
+ for(const b of $('chapters').children)b.setAttribute('aria-current',+b.dataset.at===(k===endStep?endStep:milestones[mode][0])?'step':'false');
+ $('back').disabled=$('restart').disabled=k===0&&!selected;
+ $('forward').disabled=k===endStep
+}
+function position(k){
+ k=Math.max(0,Math.min(endStep,k));
+ mode=k<1?0:k<25?1:k<73?2:3;
+ pos=k-[0,1,26,73][mode];selected=null
+}
+function seek(k){position(k);render()}
+let grabOffset=0,scrubbing=false;
+function scrub(e){
+ const r=progress.getBoundingClientRect(),x=e.clientX-r.left-grabOffset;
+ seek(Math.round(x*endStep/r.width))
+}
+progress.onpointerdown=e=>{
+ scrubbing=true;
+ progress.setPointerCapture(e.pointerId);
+ if(e.target===$('thumb')){
+  const thumb=$('thumb').getBoundingClientRect();
+  grabOffset=e.clientX-(thumb.left+thumb.width/2);
+ }else{
+  grabOffset=0;
+  scrub(e)
+ }
+};
+progress.onlostpointercapture=()=>{scrubbing=false};
+progress.onpointermove=e=>{if(progress.hasPointerCapture(e.pointerId))scrub(e)};
+progress.onkeydown=e=>{
+ const k=cursor(),at={Home:0,End:endStep,ArrowUp:k+1,ArrowDown:k-1,ArrowLeft:k-1,ArrowRight:k+1,
+  PageUp:milestones.find(([v])=>v>k)?.[0]??endStep,PageDown:milestones.filter(([v])=>v<k).at(-1)?.[0]??0};
+ if(e.key in at){e.preventDefault();e.stopPropagation();seek(at[e.key])}
+};
+function selectNode(id){if(mode===2)pos=id;else selected=selected===base.nodes[id]?null:base.nodes[id];render(false)}
+function activate(e){
+ const node=e.target.closest('[data-id]'),mark=e.target.closest('[data-gap]');
+ if(node)selectNode(+node.dataset.id);
+ if(mark&&mode===1&&+mark.dataset.gap>0&&+mark.dataset.gap<24)seek(1+Number(mark.dataset.gap))
+}
+graph.onclick=activate;
+graph.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(e)}};
+$('pills').innerHTML=bits.map(q=>'<button title="Find q'+q+' in the original tree">q'+q+'</button>').join('');
+[...$('pills').children].forEach((b,q)=>b.onclick=()=>{
+ const matching=base.nodes.filter(v=>v.q===q);
+ const prev=mode===2?base.nodes[pos]:selected;
+ const next=matching[(matching.indexOf(prev)+1)%matching.length];
+ if(mode===0){selected=next;render()}else seek(26+next.id);
+ if(view.getBoundingClientRect().bottom<70)$('demo').scrollIntoView({block:'start'})
+});
+for(const [id,k] of [['restart','reset'],['back','prev'],['forward','next']]){
+ $(id).innerHTML=icon(k);$(id).onclick=()=>seek(id==='restart'?0:cursor()+(id==='back'?-1:1))
+}
+$('fit').onclick=()=>{fit=!fit;view.classList.toggle('fit',fit);$('fit').textContent=fit?'Zoom in':'Fit tree';render()};
+function expand(){const big=$('demo').classList.toggle('big');$('expand').innerHTML=icon('full')+'<span>'+(big?'Close':'Expand')+'</span>';$('expand').setAttribute('aria-label',big?'Close expanded view':'Expand tree');render()}
+$('expand').innerHTML=icon('full')+'<span>Expand</span>';$('expand').onclick=expand;
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&$('demo').classList.contains('big'))expand();
+ if($('demo').getBoundingClientRect().top<innerHeight&&!e.target.closest('input,select,article')&&['ArrowLeft','ArrowRight'].includes(e.key)&&$('demo').getBoundingClientRect().bottom>0){
+ e.preventDefault();seek(cursor()+(e.key==='ArrowLeft'?-1:1))}
+});
+window.addEventListener('resize',resize);
+if(innerWidth<960)$('fit').click();else render();
+
+$('verify').onclick=()=>{
+ $('verify').disabled=true;$('verification').textContent='Checking all smaller signatures…';
+ setTimeout(()=>{
+  const rows=sizeSearch(),end=rows.at(-1);
+  $('verification').innerHTML='<p>The first tree to reach all '+end.best+' messages has <strong>'+end.size+' leaves</strong>. Checked '+rows.reduce((s,r)=>s+r.count,0).toLocaleString('en-US')+' distinct signatures.</p><table><tr><th>Up to this many leaves</th><th>Most labels</th><th>New signatures</th></tr>'+rows.map(r=>'<tr><td>'+r.size+'</td><td style="--bar:'+100*r.best/end.best+'%">'+r.best+'</td><td>'+r.count+'</td></tr>').join('')+'</table>';
+  $('verify').hidden=true
+ },20)
+};
+</script>
+</body>
+</html>
